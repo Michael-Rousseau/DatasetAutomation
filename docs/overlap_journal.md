@@ -909,3 +909,37 @@ All 1,244 images of Mermaid, 13,080 pairs, same chain, machine kept awake.
 Times are one run each, on a laptop also used for other things: the mapping time of one image
 in two (145 s) was not measured with the machine kept awake, and the matching time of the
 protected set was lost to a sleep. The dense surface is still not measured.
+
+## The whole chain on the second dataset (branch `a/second-dataset`, 2026-11-29)
+
+`data_test_roman/data/set_003`: 328 images of another camera on another site, one every two
+seconds, no pose, no calibration. Everything ran unchanged, with the machine kept awake.
+
+| Step | Result | Time |
+|---|---|---|
+| Overlap between neighbours (5 each) | 975 pairs known, 650 unknown | 199 s |
+| Loop closures (10 candidates, more than 30 apart) | 368 of 2,538 confirmed; 159 images linked (48 %) | 295 s |
+| Selection, overlap ≥ 0.80 | 4 images removed (1.2 %) | 1 s |
+| Selection, 5 views, `--min-inliers 300` | 42 images removed (12.8 %) | 1 s |
+
+| COLMAP, from our pairs | Images | Placed | Extraction, matching, mapping |
+|---|---|---|---|
+| all | 328 | 318, and a separate piece of 6 | 175 + 44 + 222 s |
+| overlap ≥ 0.80 | 324 | 318 | 171 + 41 + 282 s |
+| 5 views, weakly matched kept | 286 | 276, and the same piece of 6 | 152 + 32 + 166 s |
+
+- **Nothing was specific to Mermaid**: COLMAP places 97 % of the images from our pairs, with a
+  camera it calibrates itself.
+- **This survey has nothing to remove at 0.80**: 252 links between consecutive images are
+  already below it. What a selection saves depends on the survey; Mermaid was a dense one.
+  Here the chain costs 8 minutes before COLMAP to remove 4 images.
+- **The 300 inliers of the protection do not transfer**: they protect 168 of the 328 images. A
+  threshold relative to the dataset is needed, not a fixed number.
+- Loop closures link half the images, against 95 % on Mermaid; without poses it cannot be
+  said whether the survey revisits less or the method misses more.
+
+Not judged: whether the reconstructions are right, for lack of a reference. Ten images are
+placed in none of the three runs; which ones was not looked at.
+
+What it means for a product: start with a diagnosis, how many images a chosen overlap would
+remove, before spending the time to remove them.
