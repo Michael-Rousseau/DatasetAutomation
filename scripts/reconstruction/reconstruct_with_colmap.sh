@@ -5,7 +5,8 @@
 #
 # The workspace receives the COLMAP database, the model (sparse/, and sparse_text/ as text
 # with points.ply) and one log per stage; the time of each stage is printed. Without a list of
-# kept images, every image of the latest sequential run is reconstructed.
+# kept images, every image of the latest sequential run is reconstructed. The pairs are read
+# from outputs/shared.sqlite, or from the database named by the DATABASE variable.
 #
 # Runs on the CPU: about 7 minutes for 600 images of 3840 x 2880 on 11 cores. The dense
 # reconstruction is not attempted, COLMAP needs CUDA for it.
@@ -31,6 +32,7 @@ mkdir -p $W/sparse $W/sparse_text
 # An array: zsh would pass "--kept <file>" written inline as a single word.
 selection=()
 [[ -n $KEPT ]] && selection=(--kept $KEPT)
+[[ -n ${DATABASE:-} ]] && selection+=(--database $DATABASE)
 uv run python scripts/reconstruction/export_colmap_pairs.py $IMAGES --output $W $selection
 stage extract colmap feature_extractor --database_path $W/database.db --image_path $IMAGES \
   --image_list_path $W/image_list.txt --ImageReader.single_camera 1 \
