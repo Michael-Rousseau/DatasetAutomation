@@ -882,3 +882,30 @@ the chance in the matching itself is not in this measure), with the machine kept
 
 Mapping times, now usable: about 230 s for 606 images and 325 s for 616. Ten more images do
 not explain 40 % more time; the cause was not looked for.
+
+### The full set, and what a reduced set costs (2026-11-28)
+
+All 1,244 images of Mermaid, 13,080 pairs, same chain, machine kept awake.
+
+| | All images | 5 views, weakly matched kept | 5 views | 1 image in 2 |
+|---|---|---|---|---|
+| Images | 1,244 | 616 | 606 | 622 |
+| Images placed | 1,243 | 615 | 605 | 622 |
+| Distance to the reference, median | 1.7 cm | 1.9 cm | 1.9 cm | 1.8 cm |
+| … nine in ten below | 3.6 cm | 4.1 cm | 4.0 cm | 3.9 cm |
+| Cameras beyond 20 cm | 2 | 4 | 3 to 6 | 3 |
+| Worst camera | 0.25 m | 0.42 m | 0.81 to 1.42 m | 0.84 m |
+| 3D points | 408,554 | 210,369 | 223,850 | 164,725 |
+| Extraction, matching, mapping | 446 + 139 + 644 s | 273 s, —, 325 s | 216 + 42 + 230 s | 212 + 40 + 145 s |
+| Total | 20 min 29 s | about 10 to 11 min | 8 min 08 s | 6 min 37 s |
+
+- **Half the images place the cameras as well in median** (1.9 cm against 1.7 cm) for 40 % of
+  the time with the 5-views rule, a third with one image in two.
+- **What the full set buys is the weak stretch**: between images 780 and 806 its worst camera
+  is at 0.25 m. The protection brings a reduced set to 0.34 m there; without it, 0.8 to 1.4 m.
+- Image 795 is not placed even with every image: that one is beyond what the images allow.
+- Twice the 3D points with all the images, as expected of twice the images.
+
+Times are one run each, on a laptop also used for other things: the mapping time of one image
+in two (145 s) was not measured with the machine kept awake, and the matching time of the
+protected set was lost to a sleep. The dense surface is still not measured.

@@ -60,7 +60,9 @@ On Mermaid (1,244 images of a diver's survey grid), against the reference poses.
 | Camera displacement between neighbours | known for all pairs, off by 0.13° in median for 3.6° |
 | Far images proposed by resemblance (10 per image) | nearly half are true revisits; 85 % of the images get one |
 | Proposed pairs confirmed by matching | 95 % of the images linked to another line or pass; no false link among 982 candidates that do not overlap |
-| Reconstruction with COLMAP from our pairs, half the images (606 or 622) | all placed but one, 2 cm from the reference positions in median, in 7 min |
+| Reconstruction with COLMAP from our pairs, all 1,244 images | all placed but one, 1.7 cm from the reference positions in median, 20 min |
+| … with half the images (606 to 622) | 1.8 to 1.9 cm in median, 7 to 8 min |
+| … in the stretch where the camera flies highest | worst camera at 0.25 m with all images, 0.34 m with `--min-inliers 300`, 0.8 to 1.4 m without |
 | Overlap of a confirmed far pair | off by 0.056 in median, by more than 0.2 for 2 % |
 
 On a second dataset without poses or calibration (`data_test_roman/data/set_003`, 328 images)
@@ -105,8 +107,7 @@ ones being where a diver passes in front of the camera.
 
 The project is down to one person: the plan stops at loop closures and 3D reconstruction.
 
-1. A selection that keeps more images where matches are few: the cameras badly placed in
-   every reconstruction are where the camera flies highest and the images are hazy.
+1. Why images 71 and 72 are worse placed when the weakly matched images are kept.
 2. Measure the sequential overlaps again on Mermaid after the last fix.
 3. A calibration format, then the same measurements on a second dataset.
 
