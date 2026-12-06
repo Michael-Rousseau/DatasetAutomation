@@ -135,7 +135,7 @@ def render_report(
     measured."""
     return "\n".join(
         [
-            f"# Selection of {image_root.name}",
+            f"# Selection of {survey_name(image_root)}",
             "",
             *_summary(paths, not_compared, diagnosis, measurement),
             "",
@@ -178,8 +178,8 @@ def _summary(
             f" (both images of the weakest {diagnosis.protected_share:.0%} of the links) |"
         ),
         (
-            f"| Neighbours that could not be related | {break_links:,} links in"
-            f" {len(diagnosis.breaks):,} stretches |"
+            f"| Neighbours that could not be related | {_count(break_links, 'link')} in"
+            f" {_count(len(diagnosis.breaks), 'stretch')} |"
         ),
         f"| Time | {time} |",
     ]
@@ -215,8 +215,8 @@ def _weak_section(paths: Sequence[Path], diagnosis: Diagnosis) -> list[str]:
     if not diagnosis.weak_stretches:
         return [*lines, "None."]
     return lines + [
-        f"- {_images(paths, first, last + 1)}"
-        for first, last in diagnosis.weak_stretches
+        f"- {_images(paths, first, last)}"
+        for first, last in _image_stretches(diagnosis.weak_stretches)
     ]
 
 
@@ -234,7 +234,8 @@ def _breaks_section(paths: Sequence[Path], diagnosis: Diagnosis) -> list[str]:
     if not diagnosis.breaks:
         return [*lines, "None."]
     return lines + [
-        f"- {_images(paths, first, last + 1)}" for first, last in diagnosis.breaks
+        f"- {_images(paths, first, last)}"
+        for first, last in _image_stretches(diagnosis.breaks)
     ]
 
 
@@ -260,6 +261,32 @@ def _method_section(image_root: Path, measurement: Measurement) -> list[str]:
             f"`{measurement.database}`, run {measurement.run_id}. Nothing was deleted."
         ),
     ]
+
+
+def survey_name(image_root: Path) -> str:
+    """The folder with its parent: image folders are often just called "images"."""
+    resolved = image_root.resolve()
+    return f"{resolved.parent.name}/{resolved.name}"
+
+
+def _image_stretches(
+    link_stretches: Sequence[tuple[int, int]],
+) -> list[tuple[int, int]]:
+    """Images of stretches of links, stretches that touch merged: links 189 to 190 and 192 to
+    200 are images 189 to 201, one stretch to a reader."""
+    merged: list[tuple[int, int]] = []
+    for first_link, last_link in link_stretches:
+        first, last = first_link, last_link + 1
+        if merged and first <= merged[-1][1] + 1:
+            merged[-1] = (merged[-1][0], max(last, merged[-1][1]))
+        else:
+            merged.append((first, last))
+    return merged
+
+
+def _count(number: int, noun: str) -> str:
+    plural = noun + ("es" if noun.endswith("ch") else "s")
+    return f"{number:,} {noun if number == 1 else plural}"
 
 
 def _images(paths: Sequence[Path], first: int, last: int) -> str:

@@ -26,7 +26,11 @@ def test_select_writes_the_images_to_keep_and_a_report(
     assert 2 <= len(kept) <= 5
     assert kept[0].endswith("00.png")
     assert kept[-1].endswith("04.png")
-    assert "# Selection of dive" in (tmp_path / "out" / REPORT).read_text()
+    assert (
+        (tmp_path / "out" / REPORT)
+        .read_text()
+        .startswith(f"# Selection of {tmp_path.name}/dive")
+    )
     assert "5 images compared" in capsys.readouterr().out
 
 

@@ -17,6 +17,7 @@ from dataset_automation.report.selection import (
     KEPT_IMAGES,
     REPORT,
     Measurement,
+    survey_name,
     write_selection,
 )
 from dataset_automation.sources.own import measure_folder
@@ -79,7 +80,7 @@ def parse_arguments(argv: Sequence[str] | None = None) -> argparse.Namespace:
     select.add_argument(
         "--output",
         type=Path,
-        help=f"folder for the results (default {OUTPUT_ROOT}/<folder name>); measurements "
+        help=f"folder for the results (default {OUTPUT_ROOT}/<parent>_<folder>); measurements "
         "kept there are reused by the next run",
     )
     select.set_defaults(run=run_select)
@@ -88,7 +89,9 @@ def parse_arguments(argv: Sequence[str] | None = None) -> argparse.Namespace:
 
 def run_select(arguments: argparse.Namespace) -> None:
     check_settings(arguments)
-    output = arguments.output or OUTPUT_ROOT / arguments.image_root.resolve().name
+    output = arguments.output or OUTPUT_ROOT / survey_name(
+        arguments.image_root
+    ).replace("/", "_")
     output.mkdir(parents=True, exist_ok=True)
     database = output / DATABASE
     start = time.perf_counter()

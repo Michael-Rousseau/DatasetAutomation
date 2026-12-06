@@ -978,5 +978,9 @@ first weak stretch, images 5 to 10, is also where neighbours could not be relate
 COLMAP could not place the first images of the dive: the report finds from overlaps alone
 what the reconstruction later fails on.
 
-Not done: the command was not run on Mermaid (13 min). The curve is not monotonic (0.85 keeps
+On Mermaid (1,244 images): 770 s, 392 images removed at 0.80 (31.5 %), 83 kept to hold
+21 weak stretches, one of them the high-altitude stretch (images 790 to 803); one link could
+not be measured (821 to 822). The 852 images kept differ from the 859 of `select_images.py` on
+run 21: the measurements are new, made after the fix of the inlier spread, and the protection
+keeps images the overlap rule alone would remove. The curve is not monotonic (0.85 keeps
 more images than 0.90 on the second dataset), a known property of the greedy jump.
