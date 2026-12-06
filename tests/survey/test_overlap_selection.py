@@ -140,3 +140,10 @@ def test_a_subset_whose_links_all_reach_the_threshold_has_no_weak_link() -> None
     rows = selection_rows(3, overlaps, extract_subset(3, overlaps, threshold=0.80))
 
     assert count_weak_links(rows, threshold=0.80) == WeakLinks(0, 0)
+
+
+def test_the_jump_never_passes_over_a_protected_image() -> None:
+    overlaps = {(0, b): 0.95 for b in range(1, 6)}
+
+    assert extract_subset(6, overlaps, 0.80) == [0, 5]
+    assert extract_subset(6, overlaps, 0.80, protected={3}) == [0, 3, 4, 5]

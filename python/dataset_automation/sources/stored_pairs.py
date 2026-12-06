@@ -98,6 +98,25 @@ def load_mutual_overlaps(
     }
 
 
+def load_neighbour_inliers(
+    connection: sqlite3.Connection, run_id: RunId, image_ids: Sequence[int]
+) -> dict[int, int]:
+    """Agreeing matches between each image and the next, keyed by the first one's position in
+    `image_ids`. Pairs whose overlap is unknown are included: few matches is why."""
+    position = {image_id: index for index, image_id in enumerate(image_ids)}
+    pairs = connection.execute(
+        "SELECT image_a_id, image_b_id, inlier_count FROM pairs WHERE run_id = ?",
+        (run_id,),
+    )
+    inliers: dict[int, int] = {}
+    for image_a_id, image_b_id, inlier_count in pairs:
+        first, second = position.get(image_a_id), position.get(image_b_id)
+        if first is None or second is None or abs(first - second) != 1:
+            continue
+        inliers[min(first, second)] = inlier_count or 0
+    return inliers
+
+
 def weakly_matched_images(
     connection: sqlite3.Connection,
     run_id: RunId,

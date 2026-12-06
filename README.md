@@ -28,6 +28,20 @@ uv run python scripts/fetch_mermaid.py --images   # + the images (3.69 GB)
 ## Usage
 
 ```sh
+uv run dataset-automation select <folder>                 # images to keep at an overlap of 0.80, and a report
+uv run dataset-automation select <folder> --overlap 0.70  # another overlap: the measurements are reused, 1 s
+```
+
+`select` needs no COLMAP. It matches each image with the next five (about 3 min for 328
+images, 13 min for 1,244), then writes to `outputs/survey/<folder name>/`: `kept_images.txt`
+(one path per line, for the reconstruction software), `images.csv`, `curve.csv`, `curve.png`
+and `report.md`, which says how many images can be removed and where the survey is weak.
+The images of the weakest 5 % of the links between neighbours are always kept
+(`--protect-weakest`). Nothing is ever deleted.
+
+The scripts below are the steps the command is built from, and the research around them:
+
+```sh
 uv run python scripts/overlap/run_sequential.py <folder> --register   # overlap between neighbours, ~10 min for 1,244 images
 uv run python scripts/overlap/find_loops.py <folder>                  # loop closures, ~20 min for 1,244 images
 uv run python scripts/overlap/select_images.py --overlap 0.80         # images to keep + curve, 1 s

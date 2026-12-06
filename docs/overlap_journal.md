@@ -957,3 +957,30 @@ placed in none of the three runs; which ones was not looked at.
 
 What it means for a product: start with a diagnosis, how many images a chosen overlap would
 remove, before spending the time to remove them.
+
+## The `select` command (branch `a/select-command`, 2026-12-06)
+
+The first of the two commands, without COLMAP: `dataset-automation select <folder>`.
+
+- **Default rule**: overlap of 0.80 between consecutive kept images, the rule of
+  `select_images.py`, plus a protection: the images of the weakest 5 % of the links between
+  neighbours, by number of matches that agree, are always kept. The jump of the greedy
+  selection never passes over them. The share is relative to the survey because a fixed
+  number of matches (300) protected 6 % of Mermaid and half of the second dataset.
+- **Reuse**: the measurements stay in `survey.sqlite` in the output folder. A later run with
+  the same settings reuses the latest run that reached the last image, so another overlap
+  takes a second.
+- **Report**: `report.md` gives the images removed, the curve over other overlaps, the weak
+  stretches and the links whose overlap could not be measured, by image name.
+
+On the second dataset (328 images): 170 s, 4 images removed at 0.80, 89 at 0.60 (27 %). The
+first weak stretch, images 5 to 10, is also where neighbours could not be related, and where
+COLMAP could not place the first images of the dive: the report finds from overlaps alone
+what the reconstruction later fails on.
+
+On Mermaid (1,244 images): 770 s, 392 images removed at 0.80 (31.5 %), 83 kept to hold
+21 weak stretches, one of them the high-altitude stretch (images 790 to 803); one link could
+not be measured (821 to 822). The 852 images kept differ from the 859 of `select_images.py` on
+run 21: the measurements are new, made after the fix of the inlier spread, and the protection
+keeps images the overlap rule alone would remove. The curve is not monotonic (0.85 keeps
+more images than 0.90 on the second dataset), a known property of the greedy jump.
