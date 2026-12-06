@@ -21,23 +21,23 @@ from pathlib import Path
 
 from dataset_automation.features.matching import RatioTestMatcher
 from dataset_automation.features.sift import SiftExtractor
-from dataset_automation.overlap.pairwise import (
-    MIN_INLIER_SPREAD,
-    MIN_INLIERS,
-    RANSAC_THRESHOLD_PX,
-    SPREAD_INLIER_SHARE,
-)
-from dataset_automation.overlap.pipeline import (
+from dataset_automation.research.reference.intrinsics import MERMAID_INTRINSICS
+from dataset_automation.sources.pipeline import (
     MODULE,
     SequenceFile,
     SequenceReport,
     record_file_sequence,
 )
-from dataset_automation.reference.intrinsics import MERMAID_INTRINSICS
 from dataset_automation.storage.database import open_database, start_run
 from dataset_automation.storage.images import (
     register_image_files,
     registered_images_under,
+)
+from dataset_automation.survey.pairwise import (
+    MIN_INLIER_SPREAD,
+    MIN_INLIERS,
+    RANSAC_THRESHOLD_PX,
+    SPREAD_INLIER_SHARE,
 )
 
 DATABASE = Path("outputs/shared.sqlite")

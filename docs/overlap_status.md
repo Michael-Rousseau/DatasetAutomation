@@ -98,7 +98,7 @@ ones being where a diver passes in front of the camera.
   of the reduced sets 2 cm from the reference, but the dense surface, where depth precision
   shows, cannot be computed without an NVIDIA card.
 - **The comparison of the selection by support with the other rules was done by hand**; the
-  loop closures are judged by `scripts/overlap/evaluate_loops.py`.
+  loop closures are judged by `scripts/research/evaluate_loops.py`.
 - **Sequential numbers predate the last fix** of the inlier spread filter (2026-11-19) and were
   not measured again; the loop closure numbers were, on 2026-11-27.
 - Features are extracted again at every sequential run, and an interrupted run cannot resume.
@@ -115,9 +115,11 @@ The project is down to one person: the plan stops at loop closures and 3D recons
 
 | Package | Content |
 |---|---|
+| `survey/` | the core, no I/O: overlap of a pair, camera displacement, the two selection rules, near-duplicates |
+| `sources/` | our own chain (sequential matching into the `pairs` table) and reading stored runs back |
+| `colmap/` | files exchanged with COLMAP |
 | `features/` | SIFT, matching, VLAD image vectors, features on disk |
-| `overlap/` | pairwise overlap, camera displacement, sequential mode, the two selection rules, loop closures |
-| `reference/` | Mermaid poses, footprints, revisits, and the judge of a selection |
-| `reconstruction/` | files exchanged with COLMAP, and bringing a reconstruction onto a reference |
-| `scripts/overlap/` | the commands above and the evaluations behind the numbers |
-| `scripts/reconstruction/` | sparse reconstruction with COLMAP from our pairs, its cameras against the reference poses, a preview |
+| `research/` | loop closures, alignment on a reference, and `reference/`: Mermaid poses, footprints, revisits, the judge of a selection |
+| `scripts/overlap/` | the commands above |
+| `scripts/reconstruction/` | sparse reconstruction with COLMAP from our pairs |
+| `scripts/research/` | the evaluations behind the numbers, and the explorations |

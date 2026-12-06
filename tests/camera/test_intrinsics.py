@@ -1,7 +1,7 @@
 import pytest
 
 from dataset_automation.camera.intrinsics import camera_matrix, opencv_distortion
-from dataset_automation.reference.intrinsics import MERMAID_INTRINSICS
+from dataset_automation.research.reference.intrinsics import MERMAID_INTRINSICS
 
 
 def test_opencv_distortion_swaps_metashape_tangential_coefficients() -> None:

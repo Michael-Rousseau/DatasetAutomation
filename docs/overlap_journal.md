@@ -5,19 +5,33 @@ order it happened. Every number here is for the Mermaid dataset unless stated ot
 
 For where the work stands today, read [`overlap_status.md`](overlap_status.md) first.
 
+On 2026-12-06 the code was reorganised without changing its behaviour. Entries written before
+name modules by their old place; script paths below were updated.
+
+| Before | Since |
+|---|---|
+| `overlap/pairwise.py`, `homography.py`, `geometry.py`, `displacement.py`, `deduplication.py`, `support_selection.py` | `survey/`, same names |
+| `overlap/extraction.py` | `survey/overlap_selection.py` |
+| `overlap/sequential.py`, `pipeline.py`, `recording.py`, `stored_pairs.py` | `sources/` |
+| `overlap/loop_candidates.py`, `loop_verification.py`, `loop_pipeline.py` | `research/` |
+| `reconstruction/colmap_files.py` | `colmap/files.py` |
+| `reconstruction/alignment.py` | `research/alignment.py` |
+| `reference/` | `research/reference/` |
+| evaluation and exploration scripts | `scripts/research/` |
+
 A result marked "one-off" came from a throwaway script that is not in the repository. Those
 that matter were added later and can be run again:
 
 | Result | Script |
 |---|---|
-| pose convention, camera top view | `scripts/reference/check_mermaid_poses.py` |
-| footprints on the seafloor plane | `scripts/reference/check_footprints.py` |
-| SIFT against Harris | `scripts/features/check_features_mermaid.py` |
-| overlap error by reference overlap | `scripts/overlap/evaluate_pairwise_mermaid.py` |
-| whole-dive sequential overlap and revisits between two passes | `scripts/overlap/explore_mermaid_dive.py` |
+| pose convention, camera top view | `scripts/research/check_mermaid_poses.py` |
+| footprints on the seafloor plane | `scripts/research/check_footprints.py` |
+| SIFT against Harris | `scripts/research/check_features_mermaid.py` |
+| overlap error by reference overlap | `scripts/research/evaluate_pairwise_mermaid.py` |
+| whole-dive sequential overlap and revisits between two passes | `scripts/research/explore_mermaid_dive.py` |
 | selection, curve and its evaluation from the poses | `scripts/overlap/select_images.py --mermaid-poses` |
-| overlap rule against decimation and random subsets | `scripts/overlap/compare_selection_rules.py` |
-| loop closure candidates from resemblance | `scripts/overlap/evaluate_loop_candidates.py` |
+| overlap rule against decimation and random subsets | `scripts/research/compare_selection_rules.py` |
+| loop closure candidates from resemblance | `scripts/research/evaluate_loop_candidates.py` |
 
 Not reproducible from the repository yet: the per-image recall of revisits between two passes,
 the comparison of angle-driven rules, the study of the inlier spread, the checks of the
@@ -27,7 +41,7 @@ displacement against the poses, and the verification of loop closure candidates 
 ## Decisions and findings
 
 - **Step 1 — pose convention**: `transform` is **camera→world** (camera centre = translation column).
-  Evidence (`scripts/reference/check_mermaid_poses.py`): max step between consecutive images is 1.66 m vs 19.16 m
+  Evidence (`scripts/research/check_mermaid_poses.py`): max step between consecutive images is 1.66 m vs 19.16 m
   for the inverse hypothesis. Camera frame: x right, y down, z forward; all optical axes have z in [−1, −0.8].
 - **Pose frame is local**: centres span ~11 × 9.4 m, z from −4 to +2 m. Camera 511 has no covariances.
 - **STL (107176)** = the 5 GCP markers of the micro geodesic network (report 107175), as vertical prisms
@@ -70,7 +84,7 @@ feature-based overlap needs to be evaluated.
 - **SEANOE downloads**: a single large request stalls, and each connection is throttled to
   ~0.3 MB/s. `scripts/fetch_mermaid.py` fetches 4 MB byte ranges over 8 connections (~1.6 MB/s)
   and resumes interrupted downloads.
-- **SIFT defaults** (`scripts/features/check_features_mermaid.py`, 40 images sampled over the dive,
+- **SIFT defaults** (`scripts/research/check_features_mermaid.py`, 40 images sampled over the dive,
   gaps of 1 and 5 images): OpenCV's contrast threshold 0.04 leaves low-contrast sand with 16 keypoints
   (p5) and 1 match at gap 5; full resolution barely helps (4 matches). A threshold of 0.01 gives 56
   matches at gap 5 (p5). Capping at the 8000 strongest keypoints keeps ~all gap-1 matches (865 vs 888
@@ -87,7 +101,7 @@ feature-based overlap needs to be evaluated.
   (median error 0.67 px on a sub-pixel shift, no better than integer corners, 40 % fewer matches).
   A per-axis parabola fitted to the Harris response gives 0.23–0.28 px and never moves a corner by
   more than half a pixel.
-- **Result** (`scripts/features/check_features_mermaid.py`, homography inliers, MAGSAC 3 px):
+- **Result** (`scripts/research/check_features_mermaid.py`, homography inliers, MAGSAC 3 px):
 
   | Extractor | inliers gap 1 (p5 / median) | inliers gap 5 (p5 / median) |
   |---|---|---|
@@ -117,7 +131,7 @@ feature-based overlap needs to be evaluated.
   they gave a consistent homography and a 79 % overlap for two images that do not overlap. All
   inliers sat on the plate: hull / common area 0.005, vs ≥ 0.026 for the 102 correct estimates.
   Pairs below `MIN_INLIER_SPREAD = 0.01` are unknown. Only one such case observed so far.
-- **Result** (`scripts/overlap/evaluate_pairwise_mermaid.py`, 150 pairs, |error| median):
+- **Result** (`scripts/research/evaluate_pairwise_mermaid.py`, 150 pairs, |error| median):
 
   | Reference overlap | homography raw | homography undistorted | inlier hull | unknown (undistorted) |
   |---|---|---|---|---|
@@ -153,7 +167,7 @@ feature-based overlap needs to be evaluated.
     (visual odometry).
 - Candidate loop pairs are then images close in space but far apart in time.
 - **Mermaid has real revisits**: per the trajectory in report 107174, passes 0–207 and 832–1039
-  fly over the same areas (`scripts/overlap/explore_mermaid_dive.py revisits` tests them).
+  fly over the same areas (`scripts/research/explore_mermaid_dive.py revisits` tests them).
 - **The encoded path drifts** (navigation or chained odometry accumulates error): use it to
   pre-select candidates, never to decide that two images overlap. The images decide.
 - **Read the target IDs** (for later, with C): each GCP plate carries a unique number (26, 28, 30
@@ -164,7 +178,7 @@ feature-based overlap needs to be evaluated.
 
 ## Overlap and loop closures on the whole dive (exploration, 2026-10-01)
 
-`scripts/overlap/explore_mermaid_dive.py` (SIFT features cached in `outputs/cache/`):
+`scripts/research/explore_mermaid_dive.py` (SIFT features cached in `outputs/cache/`):
 
 - **Sequential** (1,244 images, each vs its 5 next, 6,205 pairs): gap 1 → 0 % unknown, |error|
   median 0.025; gap 5 → 12.6 % unknown, 0.054. Unknowns concentrate on images ~50–500, where
@@ -176,7 +190,7 @@ feature-based overlap needs to be evaluated.
   pairs, recall 11 % vs 33 % under 20°) and much higher (altitude ratio > 2 for 91 %, recall 13 %
   vs 35 % between ×1.3 and ×2; ratios relative to the approximate reference plane). Only ~30
   matches survive per pair with the sequential settings.
-- **Costlier verification does not help** (`scripts/overlap/compare_verification_settings.py`,
+- **Costlier verification does not help** (`scripts/research/compare_verification_settings.py`,
   200 revisits ≥ 0.6, 200 non-overlapping pairs): current settings 14.0 % found; no keypoint cap
   14.5 %; no cap + ratio 0.80 15.5 %; full resolution (cap 20,000, ratio 0.80) 11.0 %. Always 0 false
   alarms, 6–8× slower. The bottleneck is not the matcher's settings.
@@ -678,7 +692,7 @@ Decisions:
   vectors. The descriptors of 1,244 images do not fit in memory together.
 
 First full run on Mermaid (run 31, 2026-11-27, 20 min, features already on disk), judged
-against the poses by `scripts/overlap/evaluate_loops.py` (about 15 s, added afterwards: it
+against the poses by `scripts/research/evaluate_loops.py` (about 15 s, added afterwards: it
 reproduces every line of this table):
 
 | | |
@@ -757,7 +771,7 @@ Ready before COLMAP is installed, and not yet run against it:
 - `scripts/reconstruction/export_colmap_pairs.py`: the images to reconstruct and the pairs to
   match, from the `pairs` table. For Mermaid, 13,080 pairs (neighbours and loop closures)
   instead of the 773,000 possible; for the 606 images kept with `--min-views 5`, 2,307 pairs.
-- `scripts/reconstruction/evaluate_colmap_model.py`: cameras placed, and their distance to the
+- `scripts/research/evaluate_colmap_model.py`: cameras placed, and their distance to the
   reference positions once the reconstruction is brought onto the reference by a similarity
   (`reconstruction/alignment.py`). Checked on a made-up model only: the reference centres at
   half scale with 1 cm of noise and one camera moved by 1.5 m come back as a scale of 2.00, a

@@ -11,15 +11,15 @@ import argparse
 import csv
 from pathlib import Path
 
-from dataset_automation.overlap.deduplication import (
-    NearDuplicate,
-    find_near_duplicates,
-)
-from dataset_automation.overlap.stored_pairs import (
+from dataset_automation.sources.stored_pairs import (
     latest_overlap_run,
     load_stored_sequence,
 )
 from dataset_automation.storage.database import RunId, open_database, start_run
+from dataset_automation.survey.deduplication import (
+    NearDuplicate,
+    find_near_duplicates,
+)
 
 DATABASE = Path("outputs/shared.sqlite")
 OUTPUT_DIR = Path("outputs/deduplication")

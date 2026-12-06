@@ -11,7 +11,7 @@ from dataset_automation.camera.undistortion import (
     undistort_to_normalized,
     undistort_to_pixels,
 )
-from dataset_automation.reference.intrinsics import MERMAID_INTRINSICS
+from dataset_automation.research.reference.intrinsics import MERMAID_INTRINSICS
 
 PINHOLE = Intrinsics(
     width_px=400,

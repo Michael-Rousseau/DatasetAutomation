@@ -18,13 +18,13 @@ the pairs between them are written. Names are paths relative to the image folder
 import argparse
 from pathlib import Path
 
-from dataset_automation.overlap.loop_pipeline import MODULE as LOOP_MODULE
-from dataset_automation.overlap.stored_pairs import (
+from dataset_automation.colmap.files import write_match_list
+from dataset_automation.research.loop_pipeline import MODULE as LOOP_MODULE
+from dataset_automation.sources.stored_pairs import (
     latest_overlap_run,
     load_mutual_overlaps,
     load_stored_sequence,
 )
-from dataset_automation.reconstruction.colmap_files import write_match_list
 from dataset_automation.storage.database import RunId, open_database
 
 DATABASE = Path("outputs/shared.sqlite")
