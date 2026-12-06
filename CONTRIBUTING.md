@@ -61,7 +61,5 @@ the two other people. Changing an existing table bumps `SCHEMA_VERSION` in `stor
 - Tests go in `tests/<package>/test_<module>.py`, named after the behaviour
   (`test_rejects_pair_with_unknown_image`, not `test_insert`).
 - Code, comments, docstrings and commit messages in English. Comment *why*, not *what*.
-- Rust: one file per module in `src/`, keep the logic free of PyO3 types so `cargo test` covers it,
-  and update `python/dataset_automation/_core.pyi` for every new `#[pyfunction]`.
 
 Run the full check list from the README before pushing; CI runs the same commands.

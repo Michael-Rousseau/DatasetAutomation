@@ -3,7 +3,7 @@
 From a folder of underwater images, with no pose and no position: how much the images overlap,
 which ones can be removed, and which far-apart images see the same place (loop closures
 between survey lines and passes). The aim is the smallest set of images that keeps the same 3D
-reconstruction quality. Python first; measured hotspots move to Rust (PyO3).
+reconstruction quality.
 
 Where the work stands, with the measured results: [`docs/overlap_status.md`](docs/overlap_status.md).
 Decisions and measurements in order: [`docs/overlap_journal.md`](docs/overlap_journal.md).
@@ -15,12 +15,12 @@ outside that scope is in [`archive/`](archive/README.md).
 ## Requirements
 
 - [uv](https://docs.astral.sh/uv/)
-- Rust toolchain (`cargo`), needed to build the native extension
+- [COLMAP](https://colmap.github.io/), only for the reconstruction scripts
 
 ## Setup
 
 ```sh
-uv sync                                    # .venv, Python deps, Rust extension (maturin)
+uv sync                                    # .venv and Python deps
 uv run python scripts/fetch_mermaid.py     # Mermaid poses and reports into data/mermaid/ (~5 MB)
 uv run python scripts/fetch_mermaid.py --images   # + the images (3.69 GB)
 ```
@@ -45,8 +45,6 @@ Each script documents its options and outputs at the top of its file.
 uv run ruff check . && uv run ruff format --check .
 uv run pyright
 uv run pytest
-cargo fmt --check && cargo clippy --all-targets -- -D warnings
-cargo test
 ```
 
 ## Layout
@@ -59,21 +57,9 @@ python/dataset_automation/
   reconstruction/  files exchanged with COLMAP, alignment of a reconstruction on a reference
   reference/       Mermaid reference poses and the judge of a selection (evaluation only)
   storage/         SQLite schema, run traceability, image registration
-  _core.pyi        type stub of the Rust extension
-src/               Rust extension, one file per module, imported as dataset_automation._core
 tests/<package>/   tests, mirroring the package layout
 scripts/           runnable entry points; scripts/<package>/ for package-specific ones
 docs/              status, journal, and the original project sheets
 archive/           code set aside, not installed, linted or tested (see archive/README.md)
 data/, outputs/    local only, gitignored
 ```
-
-## Adding Rust code
-
-1. Create `src/<module>.rs` with your `#[pyfunction]`s and a `pub fn register(module)` that adds them.
-2. In `src/lib.rs`, add `mod <module>;` and `<module>::register(module)?;`.
-3. Declare the new functions in `python/dataset_automation/_core.pyi`, so pyright and editors know them.
-4. Run `uv sync` (it rebuilds when `Cargo.toml` or `src/**/*.rs` change), then
-   `from dataset_automation import _core`.
-
-To iterate faster without a full sync, run `uv run maturin develop --uv`. Add `--release` for optimized builds.
