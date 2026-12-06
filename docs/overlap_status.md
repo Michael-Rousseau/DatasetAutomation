@@ -25,6 +25,7 @@ parameters and the version of the code.
 ```sh
 uv run dataset-automation select <folder>                 # images to keep at an overlap of 0.80, and a report
 uv run dataset-automation select <folder> --overlap 0.70  # another overlap: the measurements are reused, 1 s
+uv run dataset-automation colmap <folder>                 # the same with COLMAP, plus a reconstruction and a map
 ```
 
 `select` needs no COLMAP. It matches each image with the next five (about 3 min for 328
@@ -34,7 +35,16 @@ and `report.md`, which says how many images can be removed and where the survey 
 The images of the weakest 5 % of the links between neighbours are always kept
 (`--protect-weakest`). Nothing is ever deleted.
 
-The scripts below are the steps the command is built from, and the research around them:
+`colmap` needs [COLMAP](https://colmap.github.io/) installed. COLMAP extracts and matches
+every image once (kept in `<output>/colmap/`, reused by the next run), the overlaps are read
+from its database, only the kept images are reconstructed, then the removed ones are placed
+into that reconstruction for the map. It writes the same files as `select` into
+`outputs/survey/<parent>_<folder>_colmap/`, plus `model_kept/` (the reconstruction, with
+`points.ply`), `model_all/`, and three maps: the trajectory over a mosaic of the seafloor with
+kept and removed images, the dive in six slices, and the camera height. Sparse
+reconstruction only: the dense surface needs CUDA.
+
+The scripts below are the steps the commands are built from, and the research around them:
 
 ```sh
 uv run python scripts/overlap/run_sequential.py <folder> --register   # overlaps, ~10 min for 1,244 images

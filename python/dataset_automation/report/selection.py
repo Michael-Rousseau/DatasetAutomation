@@ -24,7 +24,7 @@ class Measurement:
     """How the overlaps were obtained, for the report."""
 
     method: str
-    run_id: int
+    run_id: int | None
     reused: bool
     seconds: float
     database: Path
@@ -37,8 +37,14 @@ def write_selection(
     not_compared: Sequence[Path],
     diagnosis: Diagnosis,
     measurement: Measurement,
+    extra_sections: Sequence[Sequence[str]] = (),
+    extra_files: Sequence[str] = (),
 ) -> None:
-    """Write every file of a selection into `output`; `paths` are the compared images."""
+    """Write every file of a selection into `output`; `paths` are the compared images.
+
+    `extra_sections` (Markdown lines) go after the summary, `extra_files` at the end of the
+    list of files: the command with COLMAP adds its reconstruction and its maps.
+    """
     output.mkdir(parents=True, exist_ok=True)
     write_kept_images(output / KEPT_IMAGES, paths, diagnosis.kept)
     write_images(output / IMAGES, paths, diagnosis.rows, diagnosis.protected)
@@ -47,7 +53,15 @@ def write_selection(
         output / CURVE_PLOT, dpi=CURVE_DPI
     )
     (output / REPORT).write_text(
-        render_report(image_root, paths, not_compared, diagnosis, measurement)
+        render_report(
+            image_root,
+            paths,
+            not_compared,
+            diagnosis,
+            measurement,
+            extra_sections,
+            extra_files,
+        )
     )
 
 
@@ -130,15 +144,19 @@ def render_report(
     not_compared: Sequence[Path],
     diagnosis: Diagnosis,
     measurement: Measurement,
+    extra_sections: Sequence[Sequence[str]] = (),
+    extra_files: Sequence[str] = (),
 ) -> str:
     """The report in Markdown: what can be removed, where the survey is weak, how it was
     measured."""
+    extra = [line for section in extra_sections for line in [*section, ""]]
     return "\n".join(
         [
             f"# Selection of {survey_name(image_root)}",
             "",
             *_summary(paths, not_compared, diagnosis, measurement),
             "",
+            *extra,
             *_curve_section(diagnosis),
             "",
             *_weak_section(paths, diagnosis),
@@ -146,6 +164,7 @@ def render_report(
             *_breaks_section(paths, diagnosis),
             "",
             *_files_section(),
+            *[f"- {line}" for line in extra_files],
             "",
             *_method_section(image_root, measurement),
             "",
@@ -160,7 +179,7 @@ def _summary(
     measurement: Measurement,
 ) -> list[str]:
     time = (
-        f"{measurement.seconds:.0f} s, overlaps of run {measurement.run_id} reused"
+        f"{measurement.seconds:.0f} s, earlier measurements reused"
         if measurement.reused
         else f"{measurement.seconds:.0f} s"
     )
@@ -258,7 +277,9 @@ def _method_section(image_root: Path, measurement: Measurement) -> list[str]:
         "",
         (
             f"{measurement.method}. Folder `{image_root.resolve()}`; measurements in "
-            f"`{measurement.database}`, run {measurement.run_id}. Nothing was deleted."
+            f"`{measurement.database}`"
+            + ("" if measurement.run_id is None else f", run {measurement.run_id}")
+            + ". Nothing was deleted."
         ),
     ]
 
