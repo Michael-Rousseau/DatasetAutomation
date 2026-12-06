@@ -86,6 +86,7 @@ On Mermaid (1,244 images of a diver's survey grid), against the reference poses.
 | Proposed pairs confirmed by matching | 95 % of the images linked to another line or pass; no false link among 982 candidates that do not overlap |
 | Reconstruction with COLMAP from our pairs, all 1,244 images | all placed but one, 1.7 cm from the reference positions in median, 20 min |
 | … with half the images (606 to 622) | 1.8 to 1.9 cm in median, 7 to 8 min |
+| Reconstruction of an out-and-back survey with COLMAP's sequential matching only | folded: passes 1.7 units apart from where they belong; with our loop closures 0.19 |
 | … in the stretch where the camera flies highest | worst camera at 0.25 m with all images, 0.34 m with `--min-inliers 300`, 0.8 to 1.4 m without |
 | Overlap of a confirmed far pair | off by 0.056 in median, by more than 0.2 for 2 % |
 
@@ -129,13 +130,13 @@ ones being where a diver passes in front of the camera.
 
 ## Next
 
-The goal since 2026-11-29 is a product in two commands: `select` without COLMAP (done), and
-`colmap` with it, which adds the reconstruction and a map of the survey. A small UI after.
+The product is two commands: `select`, ours from end to end, and `colmap`, which takes the camera
+positions from COLMAP and adds the reconstruction and the map. COLMAP is also the tool that
+checks a selection.
 
-1. `dataset-automation colmap`: the same diagnosis and selection from COLMAP's matching, then
-   the reconstruction of the kept images and the map with the trajectory.
-2. Both commands timed end to end on Mermaid and on the second dataset, against COLMAP alone.
-3. A small UI over the two commands.
+1. `colmap` on Mermaid, end to end and timed.
+2. A small UI over the two commands.
+3. Optional: our own 2D adjustment for a map without COLMAP (a first try failed, see the journal).
 
 ## Where the code is
 

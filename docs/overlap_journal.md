@@ -984,3 +984,71 @@ not be measured (821 to 822). The 852 images kept differ from the 859 of `select
 run 21: the measurements are new, made after the fix of the inlier spread, and the protection
 keeps images the overlap rule alone would remove. The curve is not monotonic (0.85 keeps
 more images than 0.90 on the second dataset), a known property of the greedy jump.
+
+## The `colmap` command, and why it needs our loop closures (branch `a/colmap-command`, 2026-12-06)
+
+`dataset-automation colmap <folder>`: COLMAP extracts and matches every image once, our
+overlaps are read from its database, the selection is the same as `select`, only the kept
+images are reconstructed (global mapper), the removed ones are then placed into that
+reconstruction, and we draw the map: the seafloor as a plane fitted to the 3D points, a mosaic
+of the kept images on it (each cell from the image that sees it most vertically), the
+trajectory with kept and removed images, the dive in six slices, and the camera height.
+
+**First run on the second dataset: a folded reconstruction.** With COLMAP's sequential
+matching (the next 5 images, and images 1, 2, 4, 8 … apart), the out-and-back passes were
+placed apart instead of over the same strip: 1.71 units from the reconstruction made with our
+pairs in median, 7.1 at worst, for a camera about 1.2 units above the seafloor. Nothing in
+COLMAP's output says so; the map does. On an out-and-back survey an image and the one over the
+same place on the way back are not a fixed number of images apart, so the passes are never
+tied. On Mermaid's dense grid they were.
+
+Two ways of adding loop closures, from the same database, same 322 kept images:
+
+| | None | Ours: VLAD on COLMAP's descriptors, 10 candidates per image, verified by COLMAP | COLMAP's loop detection (generic vocabulary tree) |
+|---|---|---|---|
+| Time added | – | 80 s (4 + 76) | 83 s, plus 58 s to download its vocabulary once |
+| Distance to the reconstruction from our pairs, median | 1.71 | 0.19 | 0.12 |
+| Worst camera | 7.14 | 0.82 | 2.73 |
+| Cameras beyond 1 unit | many | 0 | 1 (image 264, at a break) |
+
+Ours is kept: no network needed (the download failed on 2026-11-29), no aberrant camera, a
+codebook learnt from the survey itself. The reference here is itself a reconstruction, made
+with our pairs: it may favour ours. One run each, one dataset.
+
+A first verification of 2,538 candidates took 570 s, with one block of three at 528 s; the
+same work took 76 s the next time. The cause was not found; the machine was likely busy.
+
+**The command with our loop closures**, second dataset: 682 s in all (extraction 150, matching
+neighbours 108, far pairs 121, loop candidates 4, their verification 78, selection 3,
+reconstruction 165, maps 46). 863 of 2,498 candidates verified; 316 of 322 kept images placed,
+in one piece, 0.185 units from the reconstruction from our pairs in median; the passes lie
+over one strip again. 2 of the 6 removed images could be placed afterwards.
+
+So loop closures do not let more images go (Mermaid, 2026-11-27), but a reconstruction of an
+out-and-back survey is wrong without them.
+
+## A 2D map without COLMAP: tried, does not work (2026-12-06)
+
+The idea: give each image a similarity (scale, rotation, translation) onto a common plane,
+the one that agrees best with every pairwise homography, neighbours and loop closures; then a
+mosaic and the trajectory, with no reconstruction. A one-off prototype, matches taken from
+COLMAP databases to test fast.
+
+A single least-squares system on all similarities collapses (every scale towards 0 shrinks
+every residual). Solving rotations and scales first, then translations, does not collapse but
+drifts:
+
+| | Mermaid, cameras against the reference poses | Second dataset |
+|---|---|---|
+| Neighbours only | 2.9 m in median, scales collapsing | scales collapsing |
+| With loop closures | 2.7 m in median, 8 m at worst | unusable |
+| With Mermaid's calibration (lens distortion removed) | 2.8 m | – |
+
+The cause is the model: a camera even slightly tilted sees the ground farther, so smaller, at
+the top of the image than at the bottom. Moving forward, the overlap of two neighbours is the
+top of the first and the bottom of the second, which then looks larger: 3 % per image on
+Mermaid, 20 % on the oblique second dataset. One scale per image cannot hold that, and the bias
+adds up over hundreds of images. A projective model per image adjusted on every pair at once,
+a bundle adjustment in 2D, would be needed: a sparse non-linear solver and several steps of
+work. Decision with the user: the map comes from COLMAP's camera positions, everything else in
+the command is ours.
