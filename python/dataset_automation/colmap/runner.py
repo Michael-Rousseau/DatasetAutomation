@@ -4,6 +4,7 @@ COLMAP is an external program (https://colmap.github.io/install.html), not a Pyt
 dependency. Every step writes into one workspace folder:
 
     database.db        features and verified matches of every image
+    loop_pairs.txt     far pairs proposed by resemblance, for COLMAP to verify
     sparse_kept/<n>/   reconstruction of the kept images (one folder per piece)
     sparse_all/        the largest piece, with the removed images registered into it
     log_<step>.txt     what COLMAP printed
@@ -79,6 +80,19 @@ def match_far_pairs(workspace: Path) -> float:
         "--FeatureMatching.use_gpu", "0",
         "--SequentialMatching.overlap", str(FAR_PAIR_DOUBLINGS),
         "--SequentialMatching.quadratic_overlap", "1",
+    )  # fmt: skip
+
+
+def match_listed_pairs(workspace: Path, pairs_file: Path) -> float:
+    """Match and verify the pairs of `pairs_file`, two image names per line."""
+    return _run(
+        workspace,
+        "match_loops",
+        "matches_importer",
+        "--database_path", str(workspace / DATABASE),
+        "--match_list_path", str(pairs_file),
+        "--match_type", "pairs",
+        "--FeatureMatching.use_gpu", "0",
     )  # fmt: skip
 
 

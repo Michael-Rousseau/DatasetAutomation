@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from dataset_automation.research.loop_candidates import CandidatePair, propose_far_pairs
+from dataset_automation.survey.loop_candidates import CandidatePair, propose_far_pairs
 
 
 def unit(*angles_deg: float) -> np.ndarray:

@@ -25,6 +25,7 @@ from dataset_automation.colmap.files import (
     read_point_errors,
     read_points,
     read_poses,
+    write_match_list,
 )
 from dataset_automation.colmap.runner import (
     ALL_MODEL,
@@ -38,6 +39,7 @@ from dataset_automation.colmap.runner import (
     extract_features,
     map_images,
     match_far_pairs,
+    match_listed_pairs,
     match_neighbours,
     register_images,
 )
@@ -51,11 +53,25 @@ from dataset_automation.mapping.mosaic import build_mosaic
 from dataset_automation.mapping.seafloor import fit_seafloor
 from dataset_automation.report.selection import Measurement, write_selection
 from dataset_automation.sources.colmap_database import read_colmap_overlaps
+from dataset_automation.sources.colmap_loops import (
+    CANDIDATES_PER_IMAGE,
+    MIN_GAP,
+    count_verified,
+    propose_loop_pairs,
+)
 from dataset_automation.storage.images import image_files
 from dataset_automation.survey.diagnosis import Diagnosis, diagnose
 
 WORKSPACE = "colmap"
 MATCHING_RECORD = "matching.json"
+LOOP_PAIRS = "loop_pairs.txt"
+MATCHING_STEPS = (
+    "feature extraction",
+    "matching neighbours",
+    "matching far pairs",
+    "loop candidates",
+    "verifying loop candidates",
+)
 KEPT_LIST = "kept_names.txt"
 MODEL_KEPT = "model_kept"
 MODEL_ALL = "model_all"
@@ -67,10 +83,12 @@ MAP_DPI = 130
 
 @dataclass(frozen=True)
 class Matching:
-    """Seconds of each COLMAP matching step, as first measured; `reused` when this run did
-    not repeat them."""
+    """Seconds of each matching step, as first measured, and the loop closure candidates
+    proposed and verified; `reused` when this run did not repeat them."""
 
     seconds: dict[str, float]
+    loops_proposed: int
+    loops_verified: int
     reused: bool
 
 
@@ -130,8 +148,10 @@ def run_colmap(arguments: argparse.Namespace) -> None:
     measurement = Measurement(
         method=(
             f"COLMAP SIFT features (images at most {MAX_IMAGE_SIZE} px wide), each image "
-            f"matched with the next {arguments.neighbours} and with images 1, 2, 4, 8 … "
-            "apart; our homography overlap on the matches COLMAP verified"
+            f"matched with the next {arguments.neighbours}, with images 1, 2, 4, 8 … "
+            f"apart, and with its {CANDIDATES_PER_IMAGE} most resembling images more than "
+            f"{MIN_GAP} apart (our VLAD loop closures); our homography overlap on the "
+            "matches COLMAP verified"
         ),
         run_id=None,
         reused=matching.reused,
@@ -146,7 +166,7 @@ def run_colmap(arguments: argparse.Namespace) -> None:
         diagnosis,
         measurement,
         extra_sections=[
-            reconstruction_section(diagnosis, reconstruction, kept_names),
+            reconstruction_section(diagnosis, reconstruction, kept_names, matching),
             map_section(),
             time_section(seconds, matching.reused),
         ],
@@ -172,13 +192,20 @@ def match_once(workspace: Path, image_root: Path, neighbour_count: int) -> Match
         "neighbour_count": neighbour_count,
         "max_image_size": MAX_IMAGE_SIZE,
         "far_pair_doublings": FAR_PAIR_DOUBLINGS,
+        "loop_candidates_per_image": CANDIDATES_PER_IMAGE,
+        "loop_min_gap": MIN_GAP,
     }
     record = workspace / MATCHING_RECORD
     database = workspace / DATABASE
     if record.exists() and database.exists():
         stored = json.loads(record.read_text())
         if stored["settings"] == settings:
-            return Matching(seconds=stored["seconds"], reused=True)
+            return Matching(
+                seconds=stored["seconds"],
+                loops_proposed=stored["loops"]["proposed"],
+                loops_verified=stored["loops"]["verified"],
+                reused=True,
+            )
     record.unlink(missing_ok=True)
     for suffix in ("", "-shm", "-wal"):
         Path(f"{database}{suffix}").unlink(missing_ok=True)
@@ -187,8 +214,31 @@ def match_once(workspace: Path, image_root: Path, neighbour_count: int) -> Match
         "matching neighbours": match_neighbours(workspace, neighbour_count),
         "matching far pairs": match_far_pairs(workspace),
     }
-    record.write_text(json.dumps({"settings": settings, "seconds": seconds}, indent=2))
-    return Matching(seconds=seconds, reused=False)
+    step = time.perf_counter()
+    loops = propose_loop_pairs(database)
+    seconds["loop candidates"] = time.perf_counter() - step
+    with (workspace / LOOP_PAIRS).open("w") as file:
+        write_match_list(file, loops.pairs)
+    seconds["verifying loop candidates"] = match_listed_pairs(
+        workspace, workspace / LOOP_PAIRS
+    )
+    verified = count_verified(database, loops.pairs)
+    record.write_text(
+        json.dumps(
+            {
+                "settings": settings,
+                "seconds": seconds,
+                "loops": {"proposed": len(loops.pairs), "verified": verified},
+            },
+            indent=2,
+        )
+    )
+    return Matching(
+        seconds=seconds,
+        loops_proposed=len(loops.pairs),
+        loops_verified=verified,
+        reused=False,
+    )
 
 
 def reconstruct(
@@ -281,7 +331,10 @@ def not_in(image_root: Path, names: Sequence[str]) -> list[Path]:
 
 
 def reconstruction_section(
-    diagnosis: Diagnosis, reconstruction: Reconstruction, kept_names: Sequence[str]
+    diagnosis: Diagnosis,
+    reconstruction: Reconstruction,
+    kept_names: Sequence[str],
+    matching: Matching,
 ) -> list[str]:
     placed = reconstruction.piece_sizes[0]
     pieces = (
@@ -297,6 +350,10 @@ def reconstruction_section(
         "| | |",
         "|---|---|",
         f"| Images kept | {len(kept_names):,} |",
+        (
+            f"| Links between passes (loop closures) | {matching.loops_verified:,} "
+            f"verified of {matching.loops_proposed:,} far pairs proposed |"
+        ),
         f"| Placed by COLMAP | {placed:,} ({placed / len(kept_names):.1%}), {pieces} |",
         f"| 3D points | {reconstruction.point_count:,} |",
         f"| Mean reprojection error | {reconstruction.mean_error_px:.2f} px |",
@@ -341,7 +398,7 @@ def map_section() -> list[str]:
 
 
 def time_section(seconds: dict[str, float], matching_reused: bool) -> list[str]:
-    matching_steps = {"feature extraction", "matching neighbours", "matching far pairs"}
+    matching_steps = set(MATCHING_STEPS)
     lines = ["## Time", "", "| Step | Seconds |", "|---|---|"]
     for step, value in seconds.items():
         note = (

@@ -18,7 +18,6 @@ from dataset_automation.features.vlad import (
     train_codebook,
     vlad,
 )
-from dataset_automation.research.loop_candidates import propose_far_pairs
 from dataset_automation.research.loop_verification import verify_candidates
 from dataset_automation.sources.pipeline import SequenceFile
 from dataset_automation.sources.recording import (
@@ -28,6 +27,7 @@ from dataset_automation.sources.recording import (
 )
 from dataset_automation.sources.sequential import MeasuredPair, SequenceImage
 from dataset_automation.storage.database import RunId
+from dataset_automation.survey.loop_candidates import propose_far_pairs
 
 # Not the sequential module's name: the latest sequential run is what a selection reads.
 MODULE = "overlap-loops"

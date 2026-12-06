@@ -14,10 +14,10 @@ import numpy as np
 from dataset_automation.features.sift import SiftExtractor
 from dataset_automation.features.store import load_or_extract
 from dataset_automation.features.vlad import root_sift, train_codebook, vlad
-from dataset_automation.research.loop_candidates import propose_far_pairs
 from dataset_automation.research.reference.images import match_poses_to_images
 from dataset_automation.research.reference.mermaid import load_mermaid_reference
 from dataset_automation.research.reference.revisits import FarPairs, far_pairs
+from dataset_automation.survey.loop_candidates import propose_far_pairs
 
 POSES_PATH = Path("data/mermaid/107177.xml")
 IMAGES_DIRECTORY = Path("data/mermaid/images")
