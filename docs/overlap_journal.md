@@ -943,3 +943,45 @@ placed in none of the three runs; which ones was not looked at.
 
 What it means for a product: start with a diagnosis, how many images a chosen overlap would
 remove, before spending the time to remove them.
+
+## COLMAP alone, and our overlap from its matches (branch `a/colmap-alone-reference`, 2026-12-06)
+
+The question a product has to answer first: does the chain save time over COLMAP used alone?
+All 1,244 images of Mermaid, from the features COLMAP had already extracted for the full set
+(446 s), matches cleared, machine kept awake (run of 2026-11-29).
+
+| | COLMAP alone (sequential matcher) | COLMAP from our pairs |
+|---|---|---|
+| Pairs with matches | 7,163 | 12,916 |
+| Images placed | 1,243 | 1,243 |
+| Distance to the reference, median | 2.0 cm | 1.7 cm |
+| Worst camera | 0.19 m | 0.25 m |
+| Extraction, matching, mapping | 446 + 348 + 619 s | 446 + 139 + 644 s |
+| Our overlaps and loop closures before | none | about 33 min |
+| End to end | 23.5 min | about 53 min |
+
+COLMAP's sequential matcher with its defaults: each image against the next 10 images taken
+quadratically (1, 2, 4, 8 … apart), no loop detection. Its own loop detection could not be
+measured: it downloads a vocabulary tree at first use, and the download failed (curl code 6).
+
+- **Our pairs do not save time**: matching is 3.5 min shorter, preparing the pairs costs 33.
+- **Mermaid does not need our loop closures to be reconstructed**: every camera within 0.2 m.
+
+Then the check that decides the shape of a product: COLMAP stores, for every pair it
+verified, the indices of the matches that agree (`two_view_geometries.data`), and the
+keypoints in the pixels of the full image. Feeding those matches to `estimate_homography_overlap`
+(a one-off script, not in the repository):
+
+| Images apart | Pairs | Known from COLMAP's matches | Known by our run 21 | Off from the reference, COLMAP's / ours | COLMAP's against ours |
+|---|---|---|---|---|---|
+| 1 | 1,243 | 1,237 | 1,243 | 0.023 / 0.023 | 0.006 |
+| 2 | 1,242 | 1,234 | 1,238 | 0.037 / 0.038 | 0.009 |
+| 4 | 1,240 | 1,176 | 1,150 | 0.057 / 0.053 | 0.010 |
+
+8 s for the 11,417 pairs. The overlap is as good from COLMAP's matches as from ours, and it
+comes for free once COLMAP has matched. The quadratic pattern leaves out images 3 and 5 apart,
+which the selection reads: a product would ask COLMAP for consecutive neighbours instead.
+
+What it means for a product: one extraction and one matching, done by COLMAP; our part reads
+its database for the overlap, the diagnosis and the selection; COLMAP then maps only the kept
+images. Our own SIFT, matching and loop closures stay as the measurements that justified it.

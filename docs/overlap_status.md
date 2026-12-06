@@ -62,6 +62,8 @@ On Mermaid (1,244 images of a diver's survey grid), against the reference poses.
 | Proposed pairs confirmed by matching | 95 % of the images linked to another line or pass; no false link among 982 candidates that do not overlap |
 | Reconstruction with COLMAP from our pairs, all 1,244 images | all placed but one, 1.7 cm from the reference positions in median, 20 min |
 | … with half the images (606 to 622) | 1.8 to 1.9 cm in median, 7 to 8 min |
+| COLMAP alone on all 1,244 images, for comparison | all placed but one, 2.0 cm in median, 23.5 min end to end against about 53 min with our pairs |
+| Our overlap from the matches COLMAP verified | as close to the reference as from ours, in 8 s instead of 13 min |
 | … in the stretch where the camera flies highest | worst camera at 0.25 m with all images, 0.34 m with `--min-inliers 300`, 0.8 to 1.4 m without |
 | Overlap of a confirmed far pair | off by 0.056 in median, by more than 0.2 for 2 % |
 
@@ -105,11 +107,13 @@ ones being where a diver passes in front of the camera.
 
 ## Next
 
-The project is down to one person: the plan stops at loop closures and 3D reconstruction.
+The goal since 2026-11-29 is a product: from a folder of images, the images to keep at a chosen
+overlap and the 3D model, in the shortest time, from one command (and later a small UI).
 
-1. Why images 71 and 72 are worse placed when the weakly matched images are kept.
-2. Measure the sequential overlaps again on Mermaid after the last fix.
-3. A calibration format, then the same measurements on a second dataset.
+1. One command on COLMAP's extraction and matching: our overlap, a diagnosis of what a chosen
+   overlap would remove, the selection, and the mapping of the kept images only.
+2. A preview that does not need reference poses.
+3. The command run end to end on Mermaid and on the second dataset, against COLMAP alone.
 
 ## Where the code is
 
