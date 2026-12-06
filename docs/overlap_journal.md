@@ -1052,3 +1052,20 @@ adds up over hundreds of images. A projective model per image adjusted on every 
 a bundle adjustment in 2D, would be needed: a sparse non-linear solver and several steps of
 work. Decision with the user: the map comes from COLMAP's camera positions, everything else in
 the command is ours.
+
+**The command on Mermaid** (1,244 images, 2026-12-06): 1,628 s in all (27 min). Extraction 425,
+matching neighbours 235, far pairs 317, loop candidates 12, their verification 165, selection
+20, reconstruction of the kept images 347, placing the removed ones 10, maps 83.
+
+- 362 images removed at 0.80 (29.1 %), 882 kept, 75 of them to hold weak stretches; 8,051 of
+  10,603 loop candidates verified.
+- 881 of 882 kept images placed, in one piece, **2.1 cm from the reference positions in
+  median**, nine in ten within 4.2 cm; 2 cameras beyond 20 cm, both in the high-altitude
+  stretch (780 at 0.23 m, 794 at 1.31 m). All 362 removed images placed afterwards, the
+  whole set at 2.2 cm in median.
+- Against COLMAP used alone on every image (2026-11-29: 23.5 min, 2.0 cm): the command takes
+  4 min more and places the cameras as well, with 29 % fewer images to reconstruct; the
+  reconstruction step itself takes 347 s instead of 619. Most of the time is extraction and
+  matching, which a selection cannot avoid: the saving is for the dense reconstruction, which
+  scales with the images and was not measured here.
+- Not tried: dropping the far pairs (317 s) now that loop closures tie the passes.
