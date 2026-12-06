@@ -23,6 +23,20 @@ parameters and the version of the code.
 ## How to run it
 
 ```sh
+uv run dataset-automation select <folder>                 # images to keep at an overlap of 0.80, and a report
+uv run dataset-automation select <folder> --overlap 0.70  # another overlap: the measurements are reused, 1 s
+```
+
+`select` needs no COLMAP. It matches each image with the next five (about 3 min for 328
+images, 13 min for 1,244), then writes to `outputs/survey/<folder name>/`: `kept_images.txt`
+(one path per line, for the reconstruction software), `images.csv`, `curve.csv`, `curve.png`
+and `report.md`, which says how many images can be removed and where the survey is weak.
+The images of the weakest 5 % of the links between neighbours are always kept
+(`--protect-weakest`). Nothing is ever deleted.
+
+The scripts below are the steps the command is built from, and the research around them:
+
+```sh
 uv run python scripts/overlap/run_sequential.py <folder> --register   # overlaps, ~10 min for 1,244 images
 uv run python scripts/overlap/select_images.py --overlap 0.80         # images to keep + curve, 1 s
 uv run python scripts/overlap/select_images.py --min-views 5          # the other rule, reads the loop closures
@@ -105,11 +119,13 @@ ones being where a diver passes in front of the camera.
 
 ## Next
 
-The project is down to one person: the plan stops at loop closures and 3D reconstruction.
+The goal since 2026-11-29 is a product in two commands: `select` without COLMAP (done), and
+`colmap` with it, which adds the reconstruction and a map of the survey. A small UI after.
 
-1. Why images 71 and 72 are worse placed when the weakly matched images are kept.
-2. Measure the sequential overlaps again on Mermaid after the last fix.
-3. A calibration format, then the same measurements on a second dataset.
+1. `dataset-automation colmap`: the same diagnosis and selection from COLMAP's matching, then
+   the reconstruction of the kept images and the map with the trajectory.
+2. Both commands timed end to end on Mermaid and on the second dataset, against COLMAP alone.
+3. A small UI over the two commands.
 
 ## Where the code is
 

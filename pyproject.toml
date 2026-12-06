@@ -13,6 +13,9 @@ dependencies = [
     "shapely>=2.1.2",
 ]
 
+[project.scripts]
+dataset-automation = "dataset_automation.cli.main:main"
+
 [dependency-groups]
 dev = [
     "pyright>=1.1.414",

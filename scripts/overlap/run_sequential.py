@@ -16,12 +16,12 @@ each pair to `<output>/run_<id>/displacements.csv`.
 import argparse
 import logging
 import sqlite3
-from dataclasses import asdict
 from pathlib import Path
 
 from dataset_automation.features.matching import RatioTestMatcher
 from dataset_automation.features.sift import SiftExtractor
 from dataset_automation.research.reference.intrinsics import MERMAID_INTRINSICS
+from dataset_automation.sources.own import chain_parameters, files_in_capture_order
 from dataset_automation.sources.pipeline import (
     MODULE,
     SequenceFile,
@@ -29,16 +29,7 @@ from dataset_automation.sources.pipeline import (
     record_file_sequence,
 )
 from dataset_automation.storage.database import open_database, start_run
-from dataset_automation.storage.images import (
-    register_image_files,
-    registered_images_under,
-)
-from dataset_automation.survey.pairwise import (
-    MIN_INLIER_SPREAD,
-    MIN_INLIERS,
-    RANSAC_THRESHOLD_PX,
-    SPREAD_INLIER_SHARE,
-)
+from dataset_automation.storage.images import register_image_files
 
 DATABASE = Path("outputs/shared.sqlite")
 OUTPUT_DIR = Path("outputs/overlap")
@@ -104,13 +95,7 @@ def sequence_files(
     if register_first:
         added = register_image_files(connection, image_root, f"{MODULE}-register")
         print(f"registered {added} images")
-    files = sorted(
-        (
-            SequenceFile(image.image_id, image.path)
-            for image in registered_images_under(connection, image_root)
-        ),
-        key=lambda file: file.path,
-    )
+    files = files_in_capture_order(connection, image_root)
     if not files:
         raise SystemExit(
             f"no registered image under {image_root}: run ingestion first, "
@@ -122,19 +107,13 @@ def sequence_files(
 def run_parameters(
     arguments: argparse.Namespace, extractor: SiftExtractor, matcher: RatioTestMatcher
 ) -> dict[str, object]:
-    return {
-        "mode": "sequential",
-        "image_root": str(arguments.image_root.resolve()),
-        "neighbour_count": arguments.neighbours,
-        "extractor": asdict(extractor),
-        "matcher": asdict(matcher),
-        "method": "homography",
-        "calibration": "mermaid" if arguments.mermaid_calibration else None,
-        "min_inliers": MIN_INLIERS,
-        "ransac_threshold_px": RANSAC_THRESHOLD_PX,
-        "min_inlier_spread": MIN_INLIER_SPREAD,
-        "spread_inlier_share": SPREAD_INLIER_SHARE,
-    }
+    return chain_parameters(
+        arguments.image_root,
+        arguments.neighbours,
+        extractor,
+        matcher,
+        "mermaid" if arguments.mermaid_calibration else None,
+    )
 
 
 def print_report(report: SequenceReport, displacements_path: Path | None) -> None:

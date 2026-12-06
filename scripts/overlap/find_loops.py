@@ -18,8 +18,6 @@ import logging
 from dataclasses import asdict
 from pathlib import Path
 
-from run_sequential import sequence_files
-
 from dataset_automation.features.matching import RatioTestMatcher
 from dataset_automation.features.sift import SiftExtractor
 from dataset_automation.features.vlad import DEFAULT_WORD_COUNT
@@ -30,7 +28,9 @@ from dataset_automation.research.loop_pipeline import (
     record_loop_closures,
 )
 from dataset_automation.research.reference.intrinsics import MERMAID_INTRINSICS
+from dataset_automation.sources.own import files_in_capture_order
 from dataset_automation.storage.database import open_database, start_run
+from dataset_automation.storage.images import register_image_files
 from dataset_automation.survey.pairwise import (
     MIN_INLIER_SPREAD,
     MIN_INLIERS,
@@ -51,7 +51,13 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     arguments.database.parent.mkdir(parents=True, exist_ok=True)
     connection = open_database(arguments.database)
-    files = sequence_files(connection, arguments.image_root, arguments.register)
+    if arguments.register:
+        register_image_files(connection, arguments.image_root, f"{MODULE}-register")
+    files = files_in_capture_order(connection, arguments.image_root)
+    if not files:
+        raise SystemExit(
+            f"no registered image under {arguments.image_root}: pass --register"
+        )
     extractor, matcher = SiftExtractor(), RatioTestMatcher()
     cache = arguments.cache or default_cache(arguments.image_root, extractor)
 

@@ -3,7 +3,7 @@
 Non-destructive: the result is the list of images to keep, nothing is removed.
 """
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping
 from dataclasses import dataclass
 
 
@@ -37,6 +37,7 @@ def extract_subset(
     image_count: int,
     overlaps: Mapping[tuple[int, int], float],
     threshold: float,
+    protected: Collection[int] = (),
 ) -> list[int]:
     """Positions of the images to keep so that consecutive kept images overlap by `threshold`.
 
@@ -47,19 +48,24 @@ def extract_subset(
     The jump stops at the first pair that is below the threshold, unknown or never compared:
     without evidence the overlap is not assumed. The image right after a kept one is then kept
     whatever its overlap, so the subset never has a gap the full sequence did not have. The
-    first and last images are always kept.
+    first and last images are always kept, and so are the `protected` ones: the jump never
+    passes over them.
     """
     if not 0 < threshold <= 1:
         raise ValueError(f"threshold must be in (0, 1], got {threshold}")
     if image_count <= 0:
         return []
 
+    always_kept = set(protected)
     kept = [0]
     last_position = image_count - 1
     while kept[-1] < last_position:
         current = kept[-1]
         furthest = current + 1
         for candidate in range(current + 1, image_count):
+            if candidate in always_kept:
+                furthest = candidate
+                break
             overlap = overlaps.get((current, candidate))
             if overlap is None or overlap < threshold:
                 break
@@ -72,6 +78,7 @@ def extraction_curve(
     image_count: int,
     overlaps: Mapping[tuple[int, int], float],
     thresholds: Iterable[float],
+    protected: Collection[int] = (),
 ) -> list[CurvePoint]:
     """How many images each threshold keeps, in the order the thresholds are given.
 
@@ -81,7 +88,7 @@ def extraction_curve(
         CurvePoint(
             threshold,
             image_count,
-            len(extract_subset(image_count, overlaps, threshold)),
+            len(extract_subset(image_count, overlaps, threshold, protected)),
         )
         for threshold in thresholds
     ]
