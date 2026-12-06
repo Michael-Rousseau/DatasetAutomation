@@ -136,9 +136,7 @@ positions from COLMAP and adds the reconstruction and the map. COLMAP is also th
 checks a selection.
 
 1. A small UI over the two commands.
-2. Whether the far pairs (a fifth of the command's time on Mermaid) are still needed with
-   the loop closures.
-3. Optional: our own 2D adjustment for a map without COLMAP (a first try failed, see the journal).
+2. Optional: our own 2D adjustment for a map without COLMAP (a first try failed, see the journal).
 
 ## Where the code is
 

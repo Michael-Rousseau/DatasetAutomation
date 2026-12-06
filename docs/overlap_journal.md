@@ -1069,3 +1069,21 @@ matching neighbours 235, far pairs 317, loop candidates 12, their verification 1
   matching, which a selection cannot avoid: the saving is for the dense reconstruction, which
   scales with the images and was not measured here.
 - Not tried: dropping the far pairs (317 s) now that loop closures tie the passes.
+
+### Are the far pairs still needed with loop closures? Yes (2026-12-06)
+
+A copy of each finished workspace, its far pairs removed (pairs more than 5 images apart that
+are not loop candidates), the same kept images reconstructed again:
+
+| | Mermaid, with far pairs | Mermaid, without | Second dataset, with | Second dataset, without |
+|---|---|---|---|---|
+| Far pairs removed | – | 7,566 | – | 1,444 |
+| Time they cost in the command | 317 s | – | 121 s | – |
+| Kept images placed | 881 of 882 | 881 | 316 of 322 | 316 |
+| Distance to the reference, median | 2.1 cm | 2.6 cm | 0.19 | **1.28** |
+| Worst camera | 1.31 m | 4.76 m | 0.91 | 3.54 |
+| Cameras beyond 1 m (Mermaid) | 1 | 3 | – | – |
+
+Without them the second dataset folds again despite the loop closures, and Mermaid gets
+worse at its weak places. The far pairs stay. (Second dataset: distances to the reconstruction
+made with our pairs, in its units.)
