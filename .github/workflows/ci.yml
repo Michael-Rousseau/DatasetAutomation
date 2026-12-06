@@ -15,10 +15,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy, rustfmt
-
       # setup-uv publishes full versions only (no floating `v10` tag).
       - uses: astral-sh/setup-uv@v10.2.0
 
@@ -28,12 +24,6 @@ jobs:
 
       - name: Install the project
         run: uv sync --locked
-
-      # cargo test links the test binary against libpython: use the project interpreter.
-      - name: Point PyO3 at the project interpreter
-        run: |
-          echo "PYO3_PYTHON=$PWD/.venv/bin/python" >> "$GITHUB_ENV"
-          echo "LD_LIBRARY_PATH=$(.venv/bin/python -c 'import sysconfig; print(sysconfig.get_config_var("LIBDIR"))')" >> "$GITHUB_ENV"
 
       - name: Python lint
         run: |
@@ -45,11 +35,3 @@ jobs:
 
       - name: Python tests
         run: uv run pytest
-
-      - name: Rust lint
-        run: |
-          cargo fmt --check
-          cargo clippy --all-targets -- -D warnings
-
-      - name: Rust tests
-        run: cargo test

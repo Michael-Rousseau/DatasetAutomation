@@ -23,12 +23,12 @@ context only): @docs/01_overlap_engine.md
 
 ## Working mode — IMPORTANT
 
-I want to understand everything we build. My Rust level: intermediate. My Python level: good.
+I want to understand everything we build. My Python level: good.
 
 - Work **one small step at a time**. Never start the next step without my explicit "go".
 - **Before coding**: explain what you are about to do and why, in a few lines. If there are several options, list them with trade-offs and let me choose.
 - **After coding**: summarize what changed, which files, and how to run/test it.
-- Explain every new concept the first time it appears: geometry (ray casting, homogeneous coordinates, distortion), Rust (ownership, borrowing), PyO3 (`#[pyfunction]`, `#[pymodule]`, numpy arrays across the boundary), rayon.
+- Explain every new concept the first time it appears: geometry (ray casting, homogeneous coordinates, distortion), photogrammetry (bundle adjustment, dense stereo).
 - Prefer small, readable code over clever code. No big code dumps.
 - Sometimes ask me to write a small part myself, then review it.
 - Talk to me in French. Code, comments, docstrings and commit messages in English.
@@ -36,11 +36,10 @@ I want to understand everything we build. My Rust level: intermediate. My Python
 ## Tech stack
 
 - Python: numpy, opencv-python (features, geometry), shapely (polygons), matplotlib (plots), SQLite (shared database), pytest.
-- Rust: pyo3, numpy crate, rayon. Built with maturin, mixed Python/Rust layout.
+- COLMAP, outside the package, for the reconstructions that check a selection.
 
 ## Rules
 
-- **Python reference first, Rust port second**, with a test proving both give the same results (within tolerance).
 - **Unknown rather than invented**: an estimate that cannot be supported is stored as unknown, with its reason.
 - No computation of several minutes without my go; never two heavy runs at once.
 - **Pure functions**: clear inputs and outputs, no global state.
@@ -76,8 +75,8 @@ Next (the project is down to one person since 2026-11-27, and to this plan):
    filter.
 3. A calibration file format, then the same measurements on a second dataset.
 
-Set aside: targets, masks (`archive/cleaning/`), the Open3D viewer, the Rust port of the slow
-parts (the Rust extension is still the "hello world" of the skeleton).
+Set aside: targets, masks (`archive/cleaning/`), the Open3D viewer, the Rust port (removed on
+2026-12-06: it was never more than the "hello world" of the skeleton).
 
 ## Decisions and findings
 
@@ -87,11 +86,9 @@ and measured. [`overlap_status.md`](overlap_status.md) says where the work stand
 ## Commands
 
 ```sh
-uv sync                                   # install deps, rebuild the Rust extension
+uv sync                                   # install deps
 uv run pytest                             # Python tests
-cargo test                                # Rust unit tests
 uv run ruff check . && uv run ruff format --check .
-uv run maturin develop --uv               # fast Rust rebuild without a full sync
 uv run python scripts/fetch_mermaid.py              # Mermaid poses and reports into data/mermaid/
 uv run pyright                                      # type check
 uv run python scripts/reference/check_mermaid_poses.py   # step 1: pose convention check + plots in outputs/

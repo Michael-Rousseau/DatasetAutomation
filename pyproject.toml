@@ -1,6 +1,6 @@
 [build-system]
-requires = ["maturin>=1.9.4,<2"]
-build-backend = "maturin"
+requires = ["uv_build>=0.12.18,<0.13.0"]
+build-backend = "uv_build"
 
 [project]
 name = "dataset-automation"
@@ -15,23 +15,13 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "maturin>=1.9.4,<2",
     "pyright>=1.1.414",
     "pytest>=9.1.1",
     "ruff>=0.16.9",
 ]
 
-[tool.maturin]
-python-source = "python"
-module-name = "dataset_automation._core"
-
-[tool.uv]
-# Rebuild the Rust extension on `uv sync` when Rust sources change.
-cache-keys = [
-    { file = "pyproject.toml" },
-    { file = "Cargo.toml" },
-    { file = "src/**/*.rs" },
-]
+[tool.uv.build-backend]
+module-root = "python"
 
 [tool.pytest.ini_options]
 filterwarnings = ["error::RuntimeWarning"]
