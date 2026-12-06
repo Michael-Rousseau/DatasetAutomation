@@ -23,20 +23,20 @@ from run_sequential import sequence_files
 from dataset_automation.features.matching import RatioTestMatcher
 from dataset_automation.features.sift import SiftExtractor
 from dataset_automation.features.vlad import DEFAULT_WORD_COUNT
-from dataset_automation.overlap.loop_pipeline import (
+from dataset_automation.research.loop_pipeline import (
     CODEBOOK_SAMPLES_PER_IMAGE,
     MODULE,
     LoopReport,
     record_loop_closures,
 )
-from dataset_automation.overlap.pairwise import (
+from dataset_automation.research.reference.intrinsics import MERMAID_INTRINSICS
+from dataset_automation.storage.database import open_database, start_run
+from dataset_automation.survey.pairwise import (
     MIN_INLIER_SPREAD,
     MIN_INLIERS,
     RANSAC_THRESHOLD_PX,
     SPREAD_INLIER_SHARE,
 )
-from dataset_automation.reference.intrinsics import MERMAID_INTRINSICS
-from dataset_automation.storage.database import open_database, start_run
 
 DATABASE = Path("outputs/shared.sqlite")
 OUTPUT_DIR = Path("outputs/loops")

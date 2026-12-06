@@ -34,7 +34,29 @@ from pathlib import Path
 
 from matplotlib.figure import Figure
 
-from dataset_automation.overlap.extraction import (
+from dataset_automation.research.loop_pipeline import MODULE as LOOP_MODULE
+from dataset_automation.research.reference.evaluation import (
+    RIM_M,
+    SelectionEvaluation,
+    evaluate_selection,
+)
+from dataset_automation.research.reference.images import match_poses_to_images
+from dataset_automation.research.reference.mermaid import load_mermaid_reference
+from dataset_automation.research.reference.observability import (
+    MIN_FAN_DEG,
+    MIN_VIEWS,
+    grid_over,
+)
+from dataset_automation.sources.recording import read_view_angles
+from dataset_automation.sources.stored_pairs import (
+    StoredSequence,
+    latest_overlap_run,
+    load_mutual_overlaps,
+    load_stored_sequence,
+    weakly_matched_images,
+)
+from dataset_automation.storage.database import RunId, open_database, start_run
+from dataset_automation.survey.overlap_selection import (
     CurvePoint,
     SelectionRow,
     count_weak_links,
@@ -42,34 +64,12 @@ from dataset_automation.overlap.extraction import (
     extraction_curve,
     selection_rows,
 )
-from dataset_automation.overlap.loop_pipeline import MODULE as LOOP_MODULE
-from dataset_automation.overlap.recording import read_view_angles
-from dataset_automation.overlap.stored_pairs import (
-    StoredSequence,
-    latest_overlap_run,
-    load_mutual_overlaps,
-    load_stored_sequence,
-    weakly_matched_images,
-)
-from dataset_automation.overlap.support_selection import (
+from dataset_automation.survey.support_selection import (
     CHAIN_OVERLAP,
     MIN_ANGLE_DEG,
     SUPPORT_OVERLAP,
     select_supported_subset,
 )
-from dataset_automation.reference.evaluation import (
-    RIM_M,
-    SelectionEvaluation,
-    evaluate_selection,
-)
-from dataset_automation.reference.images import match_poses_to_images
-from dataset_automation.reference.mermaid import load_mermaid_reference
-from dataset_automation.reference.observability import (
-    MIN_FAN_DEG,
-    MIN_VIEWS,
-    grid_over,
-)
-from dataset_automation.storage.database import RunId, open_database, start_run
 
 DATABASE = Path("outputs/shared.sqlite")
 OUTPUT_DIR = Path("outputs/selection")

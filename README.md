@@ -51,14 +51,17 @@ uv run pytest
 
 ```
 python/dataset_automation/
+  survey/          the core, no I/O: overlap of a pair, camera displacement, the two selection
+                   rules, near-duplicates
+  sources/         where the overlaps come from: our own chain (sequential matching), stored runs
+  colmap/          files exchanged with COLMAP
   features/        SIFT and Harris, matching, VLAD image vectors, features on disk
   camera/          camera model (Metashape convention), undistortion
-  overlap/         pairwise overlap, camera displacement, sequential mode, selection, loop closures
-  reconstruction/  files exchanged with COLMAP, alignment of a reconstruction on a reference
-  reference/       Mermaid reference poses and the judge of a selection (evaluation only)
   storage/         SQLite schema, run traceability, image registration
+  research/        what the decisions rest on: loop closures, alignment on a reference, and
+                   reference/ (Mermaid poses, footprints, the judge of a selection)
 tests/<package>/   tests, mirroring the package layout
-scripts/           runnable entry points; scripts/<package>/ for package-specific ones
+scripts/           runnable entry points; scripts/research/ for the evaluations and explorations
 docs/              status, journal, and the original project sheets
 archive/           code set aside, not installed, linted or tested (see archive/README.md)
 data/, outputs/    local only, gitignored

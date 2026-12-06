@@ -12,8 +12,10 @@ Each block lives in its own package, so parallel branches touch different files.
 | `features/` | **shared** | `Features`, `Matches`, `FeatureExtractor`, `FeatureMatcher` |
 | `storage/` | **shared** | SQLite schema, `open_database`, `start_run`, image file registration |
 | `camera/` | **shared** | camera model (Metashape convention), undistortion, image outline |
-| `reference/` | A | reference overlap from camera poses (Mermaid) |
-| `overlap/` | A | feature-based pairwise overlap; dedup and extraction to come |
+| `survey/` | A | overlap of a pair, camera displacement, selection rules, near-duplicates |
+| `sources/` | A | our own matching chain into the `pairs` table, stored runs |
+| `colmap/` | A | files exchanged with COLMAP |
+| `research/` | A | loop closures, alignment, Mermaid reference and the judge of a selection |
 | `tracking/` | B | tracks (to create); `cleaning/` (masks) is set aside in `archive/` |
 | `ingestion/`, `targets/`, `export/` | C | readers, targets and GSD, iFDO (to create) |
 

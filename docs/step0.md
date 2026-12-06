@@ -91,8 +91,8 @@ uv run pytest                             # Python tests
 uv run ruff check . && uv run ruff format --check .
 uv run python scripts/fetch_mermaid.py              # Mermaid poses and reports into data/mermaid/
 uv run pyright                                      # type check
-uv run python scripts/reference/check_mermaid_poses.py   # step 1: pose convention check + plots in outputs/
-uv run python scripts/reference/check_footprints.py      # step 2b: footprint stats + plot in outputs/
+uv run python scripts/research/check_mermaid_poses.py   # step 1: pose convention check + plots in outputs/
+uv run python scripts/research/check_footprints.py      # step 2b: footprint stats + plot in outputs/
 uv run python scripts/overlap/run_sequential.py data/mermaid/images --register   # sequential overlaps into outputs/shared.sqlite
 uv run python scripts/overlap/select_images.py --overlap 0.80   # images to keep + curve, from the stored overlaps
 uv run python scripts/overlap/find_loops.py data/mermaid/images   # loop closures into outputs/shared.sqlite
