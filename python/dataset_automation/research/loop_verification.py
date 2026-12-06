@@ -10,13 +10,13 @@ from collections.abc import Callable, Iterable, Iterator
 
 from dataset_automation.camera.intrinsics import Intrinsics
 from dataset_automation.features.interface import FeatureMatcher
-from dataset_automation.research.loop_candidates import CandidatePair
 from dataset_automation.sources.sequential import (
     MeasuredPair,
     PairEstimator,
     SequenceImage,
     measure_pair,
 )
+from dataset_automation.survey.loop_candidates import CandidatePair
 from dataset_automation.survey.pairwise import estimate_homography_overlap
 
 ImageLoader = Callable[[int], SequenceImage]

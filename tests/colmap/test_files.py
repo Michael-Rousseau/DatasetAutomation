@@ -5,8 +5,11 @@ import numpy as np
 import pytest
 
 from dataset_automation.colmap.files import (
+    read_camera,
     read_camera_centres,
+    read_point_errors,
     read_points,
+    read_poses,
     write_match_list,
 )
 
@@ -89,3 +92,47 @@ def test_model_without_any_point(tmp_path: Path) -> None:
 
     assert positions.shape == (0, 3)
     assert colours.shape == (0, 3)
+
+
+def test_pose_maps_the_centre_to_the_camera_origin(tmp_path: Path) -> None:
+    images = tmp_path / "images.txt"
+    half = np.sqrt(0.5)
+    images.write_text(HEADER + f"2 {half} 0 0 {half} 1 0 0 1 line/0002.JPG\n\n")
+
+    pose = read_poses(images)["line/0002.JPG"]
+
+    np.testing.assert_allclose(
+        pose.rotation @ pose.centre + pose.translation, 0, atol=1e-12
+    )
+    np.testing.assert_allclose(np.linalg.det(pose.rotation), 1.0)
+
+
+def test_reads_an_opencv_camera(tmp_path: Path) -> None:
+    cameras = tmp_path / "cameras.txt"
+    cameras.write_text(
+        "# Camera list with one line of data per camera:\n"
+        "1 OPENCV 3840 2880 2306.4 2316.0 1920 1440 -0.198 0.226 -0.0005 0.0001\n"
+    )
+
+    camera = read_camera(cameras)
+
+    assert (camera.width, camera.height) == (3840, 2880)
+    np.testing.assert_allclose(camera.matrix[0], [2306.4, 0, 1920])
+    np.testing.assert_allclose(camera.distortion, [-0.198, 0.226, -0.0005, 0.0001])
+
+
+def test_refuses_another_camera_model(tmp_path: Path) -> None:
+    cameras = tmp_path / "cameras.txt"
+    cameras.write_text("1 SIMPLE_RADIAL 640 480 500 320 240 0.01\n")
+
+    with pytest.raises(ValueError, match="OPENCV"):
+        read_camera(cameras)
+
+
+def test_reads_the_reprojection_error_of_each_point(tmp_path: Path) -> None:
+    points = tmp_path / "points3D.txt"
+    points.write_text(
+        "# header\n7 1.5 -2.0 0.25 10 200 30 0.81 1 5 2 9\n9 0 0 4 255 0 0 1.2 3 1\n"
+    )
+
+    np.testing.assert_allclose(read_point_errors(points), [0.81, 1.2])

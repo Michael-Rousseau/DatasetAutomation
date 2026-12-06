@@ -1,0 +1,82 @@
+"""What both commands share: their settings and where they write."""
+
+import argparse
+from pathlib import Path
+
+from dataset_automation.report.selection import KEPT_IMAGES, REPORT, survey_name
+from dataset_automation.survey.diagnosis import (
+    DEFAULT_OVERLAP,
+    DEFAULT_PROTECTED_SHARE,
+    Diagnosis,
+)
+
+OUTPUT_ROOT = Path("outputs/survey")
+DEFAULT_NEIGHBOURS = 5
+
+
+def add_selection_arguments(
+    parser: argparse.ArgumentParser, output_suffix: str
+) -> None:
+    parser.add_argument(
+        "image_root",
+        type=Path,
+        help="folder of JPEG or PNG images, at any depth; capture order is path order",
+    )
+    parser.add_argument(
+        "--overlap",
+        type=float,
+        default=DEFAULT_OVERLAP,
+        help=f"overlap kept between consecutive kept images (default {DEFAULT_OVERLAP})",
+    )
+    parser.add_argument(
+        "--protect-weakest",
+        type=float,
+        default=DEFAULT_PROTECTED_SHARE,
+        help="share of the links between neighbours, the ones with fewest matches, whose "
+        f"images are always kept (default {DEFAULT_PROTECTED_SHARE}, 0 to turn off)",
+    )
+    parser.add_argument(
+        "--neighbours",
+        type=int,
+        default=DEFAULT_NEIGHBOURS,
+        help=f"images each image is matched with (default {DEFAULT_NEIGHBOURS})",
+    )
+    parser.add_argument(
+        "--output",
+        type=Path,
+        help=f"folder for the results (default {OUTPUT_ROOT}/<parent>_<folder>"
+        f"{output_suffix}); measurements kept there are reused by the next run",
+    )
+
+
+def check_settings(arguments: argparse.Namespace) -> None:
+    """Refuse a bad setting before minutes of matching, not after."""
+    if not arguments.image_root.is_dir():
+        raise SystemExit(f"{arguments.image_root} is not a folder")
+    if not 0 < arguments.overlap <= 1:
+        raise SystemExit(f"--overlap must be in (0, 1], got {arguments.overlap}")
+    if not 0 <= arguments.protect_weakest <= 1:
+        raise SystemExit(
+            f"--protect-weakest must be in [0, 1], got {arguments.protect_weakest}"
+        )
+    if arguments.neighbours < 1:
+        raise SystemExit(f"--neighbours must be at least 1, got {arguments.neighbours}")
+
+
+def output_folder(arguments: argparse.Namespace, suffix: str) -> Path:
+    if arguments.output is not None:
+        return arguments.output
+    return OUTPUT_ROOT / (survey_name(arguments.image_root).replace("/", "_") + suffix)
+
+
+def print_summary(
+    diagnosis: Diagnosis, seconds: float, reused: bool, output: Path
+) -> None:
+    note = " (measurements reused)" if reused else ""
+    print(
+        f"{diagnosis.image_count} images compared in {seconds:.0f} s{note}; "
+        f"at an overlap of {diagnosis.threshold:.2f}, {len(diagnosis.kept)} kept and "
+        f"{diagnosis.removed_count} removed ({diagnosis.removed_share:.1%})"
+    )
+    print(f"images to keep: {output / KEPT_IMAGES}")
+    print(f"report: {output / REPORT}")

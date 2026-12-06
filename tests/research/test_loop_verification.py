@@ -2,9 +2,9 @@ import numpy as np
 
 from dataset_automation.features.matching import RatioTestMatcher
 from dataset_automation.features.sift import SiftExtractor
-from dataset_automation.research.loop_candidates import CandidatePair
 from dataset_automation.research.loop_verification import verify_candidates
 from dataset_automation.sources.sequential import SequenceImage
+from dataset_automation.survey.loop_candidates import CandidatePair
 from dataset_automation.survey.pairwise import UnknownReason
 from tests.survey.scenes import HEIGHT, STEP_PX, WIDTH, scene, sliding_views
 

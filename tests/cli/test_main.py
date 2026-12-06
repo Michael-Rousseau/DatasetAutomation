@@ -63,3 +63,20 @@ def test_select_refuses_a_bad_setting_before_matching(
 def test_select_refuses_something_that_is_not_a_folder(tmp_path: Path) -> None:
     with pytest.raises(SystemExit, match="not a folder"):
         main(["select", str(tmp_path / "missing")])
+
+
+def test_colmap_says_when_colmap_is_missing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    folder = folder_of_views(tmp_path / "dive", 2)
+    monkeypatch.setattr("shutil.which", lambda program: None)
+
+    with pytest.raises(SystemExit, match="COLMAP is not installed"):
+        main(["colmap", str(folder), "--output", str(tmp_path / "out")])
+
+
+def test_colmap_refuses_a_bad_setting_before_anything(tmp_path: Path) -> None:
+    folder = folder_of_views(tmp_path / "dive", 2)
+
+    with pytest.raises(SystemExit, match="--overlap"):
+        main(["colmap", str(folder), "--overlap", "0"])
