@@ -6,6 +6,11 @@ Pure: it works on overlaps already measured, whatever measured them.
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
+from dataset_automation.survey.coverage import (
+    neighbour_overlaps,
+    stationary_stretches,
+    thin_stretches,
+)
 from dataset_automation.survey.overlap_selection import (
     CurvePoint,
     SelectionRow,
@@ -35,6 +40,8 @@ class Diagnosis:
     `breaks` are stretches of links (named by their first image) whose overlap is unknown: the
     images there could not be related to the next one. `weak_stretches` are stretches of the
     weakest links, whose images are kept whatever their overlap (`protected`).
+    `neighbour_overlaps` is the share of each image seen by the next one; `thin_stretches` and
+    `stationary_stretches` are links below the usual survey overlap and above 95 %.
     """
 
     image_count: int
@@ -47,6 +54,9 @@ class Diagnosis:
     breaks: list[tuple[int, int]]
     weak_stretches: list[tuple[int, int]]
     links_below_threshold: WeakLinks
+    neighbour_overlaps: list[float | None]
+    thin_stretches: list[tuple[int, int]]
+    stationary_stretches: list[tuple[int, int]]
 
     @property
     def removed_count(self) -> int:
@@ -71,11 +81,8 @@ def diagnose(
     protected = frozenset(images_of_links(weak))
     kept = extract_subset(image_count, earlier_in_later, threshold, protected)
     rows = selection_rows(image_count, earlier_in_later, kept)
-    unknown = [
-        link
-        for link in range(image_count - 1)
-        if (link, link + 1) not in earlier_in_later
-    ]
+    overlaps = neighbour_overlaps(image_count, earlier_in_later)
+    unknown = [link for link, overlap in enumerate(overlaps) if overlap is None]
     return Diagnosis(
         image_count=image_count,
         threshold=threshold,
@@ -89,4 +96,7 @@ def diagnose(
         breaks=stretches(unknown),
         weak_stretches=stretches(weak),
         links_below_threshold=count_weak_links(rows, threshold),
+        neighbour_overlaps=overlaps,
+        thin_stretches=thin_stretches(overlaps),
+        stationary_stretches=stationary_stretches(overlaps),
     )

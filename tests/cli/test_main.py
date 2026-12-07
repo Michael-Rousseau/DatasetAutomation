@@ -80,3 +80,20 @@ def test_colmap_refuses_a_bad_setting_before_anything(tmp_path: Path) -> None:
 
     with pytest.raises(SystemExit, match="--overlap"):
         main(["colmap", str(folder), "--overlap", "0"])
+
+
+def test_select_adds_the_timeline_when_asked(tmp_path: Path) -> None:
+    folder = folder_of_views(tmp_path / "dive", 4)
+
+    main(["select", str(folder), "--output", str(tmp_path / "out"), "--timeline"])
+
+    assert (tmp_path / "out" / "timeline.png").exists()
+    assert "## The dive at a glance" in (tmp_path / "out" / REPORT).read_text()
+
+
+def test_select_report_has_no_timeline_by_default(tmp_path: Path) -> None:
+    folder = folder_of_views(tmp_path / "dive", 4)
+
+    main(["select", str(folder), "--output", str(tmp_path / "out")])
+
+    assert not (tmp_path / "out" / "timeline.png").exists()

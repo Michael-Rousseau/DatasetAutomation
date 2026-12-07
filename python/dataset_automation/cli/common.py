@@ -1,9 +1,16 @@
 """What both commands share: their settings and where they write."""
 
 import argparse
+from collections.abc import Sequence
 from pathlib import Path
 
 from dataset_automation.report.selection import KEPT_IMAGES, REPORT, survey_name
+from dataset_automation.report.timeline import (
+    TIMELINE,
+    TIMELINE_DPI,
+    timeline_figure,
+    timeline_sections,
+)
 from dataset_automation.survey.diagnosis import (
     DEFAULT_OVERLAP,
     DEFAULT_PROTECTED_SHARE,
@@ -40,6 +47,12 @@ def add_selection_arguments(
         type=int,
         default=DEFAULT_NEIGHBOURS,
         help=f"images each image is matched with (default {DEFAULT_NEIGHBOURS})",
+    )
+    parser.add_argument(
+        "--timeline",
+        action="store_true",
+        help="add to the report the whole dive on one figure, and where the survey overlaps "
+        "less than 60 %% or the camera held still",
     )
     parser.add_argument(
         "--output",
@@ -80,3 +93,17 @@ def print_summary(
     )
     print(f"images to keep: {output / KEPT_IMAGES}")
     print(f"report: {output / REPORT}")
+
+
+def optional_sections(
+    arguments: argparse.Namespace,
+    output: Path,
+    paths: Sequence[Path],
+    diagnosis: Diagnosis,
+) -> list[list[str]]:
+    """Report sections the options ask for, their figures written into `output`."""
+    sections: list[list[str]] = []
+    if arguments.timeline:
+        timeline_figure(diagnosis).savefig(output / TIMELINE, dpi=TIMELINE_DPI)
+        sections += timeline_sections(paths, diagnosis)
+    return sections
