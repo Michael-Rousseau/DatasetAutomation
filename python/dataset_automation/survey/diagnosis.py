@@ -55,6 +55,7 @@ class Diagnosis:
     weak_stretches: list[tuple[int, int]]
     links_below_threshold: WeakLinks
     neighbour_overlaps: list[float | None]
+    neighbour_inliers: dict[int, int]
     thin_stretches: list[tuple[int, int]]
     stationary_stretches: list[tuple[int, int]]
 
@@ -97,6 +98,7 @@ def diagnose(
         weak_stretches=stretches(weak),
         links_below_threshold=count_weak_links(rows, threshold),
         neighbour_overlaps=overlaps,
+        neighbour_inliers=dict(neighbour_inliers),
         thin_stretches=thin_stretches(overlaps),
         stationary_stretches=stationary_stretches(overlaps),
     )

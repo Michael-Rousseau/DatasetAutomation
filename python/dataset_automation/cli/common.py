@@ -4,6 +4,13 @@ import argparse
 from collections.abc import Sequence
 from pathlib import Path
 
+from dataset_automation.report.quality import (
+    QUALITY,
+    QUALITY_CSV,
+    QUALITY_DPI,
+    quality_figure,
+    quality_sections,
+)
 from dataset_automation.report.selection import KEPT_IMAGES, REPORT, survey_name
 from dataset_automation.report.timeline import (
     TIMELINE,
@@ -11,6 +18,7 @@ from dataset_automation.report.timeline import (
     timeline_figure,
     timeline_sections,
 )
+from dataset_automation.sources.quality import measure_images
 from dataset_automation.survey.diagnosis import (
     DEFAULT_OVERLAP,
     DEFAULT_PROTECTED_SHARE,
@@ -53,6 +61,12 @@ def add_selection_arguments(
         action="store_true",
         help="add to the report the whole dive on one figure, and where the survey overlaps "
         "less than 60 %% or the camera held still",
+    )
+    parser.add_argument(
+        "--quality",
+        action="store_true",
+        help="measure each image (sharpness, brightness, contrast, texture) and say what "
+        "makes the weak stretches weak; reads every image once more, kept for the next run",
     )
     parser.add_argument(
         "--output",
@@ -106,4 +120,11 @@ def optional_sections(
     if arguments.timeline:
         timeline_figure(diagnosis).savefig(output / TIMELINE, dpi=TIMELINE_DPI)
         sections += timeline_sections(paths, diagnosis)
+    if arguments.quality:
+        qualities = measure_images(paths, output / QUALITY_CSV)
+        if qualities:
+            quality_figure(len(paths), qualities, diagnosis).savefig(
+                output / QUALITY, dpi=QUALITY_DPI
+            )
+            sections += quality_sections(paths, qualities, diagnosis)
     return sections
