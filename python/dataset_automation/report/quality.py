@@ -177,3 +177,50 @@ def _blurred(
     if len(blurred) > LISTED:
         lines.append(f"- … and {len(blurred) - LISTED} more in `{QUALITY_CSV}`")
     return lines
+
+
+def preference_section(
+    default_kept: Sequence[int],
+    sharpest_kept: Sequence[int],
+    qualities: Mapping[int, ImageQuality],
+) -> list[str]:
+    """What keeping the sharpest reachable image changed, against the furthest."""
+    medians = survey_medians(list(qualities.values()))
+
+    def median_sharpness(kept: Sequence[int]) -> float:
+        values = [
+            ratios(qualities[p], medians)["sharpness"] for p in kept if p in qualities
+        ]
+        return float(np.median(values)) if values else float("nan")
+
+    def least_sharp(kept: Sequence[int]) -> float:
+        values = [
+            ratios(qualities[p], medians)["sharpness"] for p in kept if p in qualities
+        ]
+        return float(np.percentile(values, 10)) if values else float("nan")
+
+    return [
+        "## Sharper images preferred",
+        "",
+        (
+            "Each jump of the selection landed on the sharpest image it could reach, not the "
+            "furthest: the same overlap between kept images, with shorter jumps."
+        ),
+        "",
+        "| | Furthest image (default) | Sharpest image |",
+        "|---|---|---|",
+        f"| Images kept | {len(default_kept):,} | {len(sharpest_kept):,} |",
+        (
+            f"| Sharpness of the kept images, median | ×{median_sharpness(default_kept):.2f} "
+            f"| ×{median_sharpness(sharpest_kept):.2f} |"
+        ),
+        (
+            f"| … one in ten below | ×{least_sharp(default_kept):.2f} "
+            f"| ×{least_sharp(sharpest_kept):.2f} |"
+        ),
+        "",
+        (
+            "Sharpness against the survey's median. Whether a reconstruction gains from it is not "
+            "measured here: compare the two with COLMAP."
+        ),
+    ]

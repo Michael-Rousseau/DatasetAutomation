@@ -17,9 +17,11 @@ import numpy as np
 
 from dataset_automation.cli.common import (
     check_settings,
+    image_qualities,
     optional_sections,
     output_folder,
     print_summary,
+    sharpness_preference,
 )
 from dataset_automation.colmap.files import (
     read_camera,
@@ -120,12 +122,15 @@ def run_colmap(arguments: argparse.Namespace) -> None:
         seconds = dict(matching.seconds)
         step = time.perf_counter()
         overlaps = read_colmap_overlaps(workspace / DATABASE)
+        paths = [arguments.image_root / name for name in overlaps.names]
+        qualities = image_qualities(arguments, output, paths)
         diagnosis = diagnose(
             len(overlaps.names),
             overlaps.earlier_in_later,
             overlaps.neighbour_inliers,
             arguments.overlap,
             arguments.protect_weakest,
+            preference=sharpness_preference(arguments, qualities),
         )
         seconds["overlaps and selection"] = time.perf_counter() - step
         kept_names = [overlaps.names[position] for position in diagnosis.kept]
@@ -145,7 +150,6 @@ def run_colmap(arguments: argparse.Namespace) -> None:
     )
     seconds["maps"] = time.perf_counter() - step
 
-    paths = [arguments.image_root / name for name in overlaps.names]
     measurement = Measurement(
         method=(
             f"COLMAP SIFT features (images at most {MAX_IMAGE_SIZE} px wide), each image "
@@ -167,7 +171,14 @@ def run_colmap(arguments: argparse.Namespace) -> None:
         diagnosis,
         measurement,
         extra_sections=[
-            *optional_sections(arguments, output, paths, diagnosis),
+            *optional_sections(
+                arguments,
+                output,
+                paths,
+                diagnosis,
+                qualities,
+                overlaps.earlier_in_later,
+            ),
             reconstruction_section(diagnosis, reconstruction, kept_names, matching),
             map_section(),
             time_section(seconds, matching.reused),

@@ -8,6 +8,7 @@ from dataset_automation.report.quality import (
     QUALITY,
     QUALITY_CSV,
     QUALITY_DPI,
+    preference_section,
     quality_figure,
     quality_sections,
 )
@@ -24,6 +25,8 @@ from dataset_automation.survey.diagnosis import (
     DEFAULT_PROTECTED_SHARE,
     Diagnosis,
 )
+from dataset_automation.survey.image_quality import ImageQuality
+from dataset_automation.survey.overlap_selection import extract_subset
 
 OUTPUT_ROOT = Path("outputs/survey")
 DEFAULT_NEIGHBOURS = 5
@@ -69,6 +72,12 @@ def add_selection_arguments(
         "makes the weak stretches weak; reads every image once more, kept for the next run",
     )
     parser.add_argument(
+        "--prefer-sharp",
+        action="store_true",
+        help="land each jump of the selection on the sharpest image it can reach instead of "
+        "the furthest: sharper images, a few more of them; measures the images as --quality",
+    )
+    parser.add_argument(
         "--output",
         type=Path,
         help=f"folder for the results (default {OUTPUT_ROOT}/<parent>_<folder>"
@@ -109,22 +118,47 @@ def print_summary(
     print(f"report: {output / REPORT}")
 
 
+def image_qualities(
+    arguments: argparse.Namespace, output: Path, paths: Sequence[Path]
+) -> dict[int, ImageQuality] | None:
+    """The quality of every image when an option needs it, None otherwise."""
+    if not (arguments.quality or arguments.prefer_sharp):
+        return None
+    return measure_images(paths, output / QUALITY_CSV)
+
+
+def sharpness_preference(
+    arguments: argparse.Namespace, qualities: dict[int, ImageQuality] | None
+) -> dict[int, float] | None:
+    if not arguments.prefer_sharp or not qualities:
+        return None
+    return {position: quality.sharpness for position, quality in qualities.items()}
+
+
 def optional_sections(
     arguments: argparse.Namespace,
     output: Path,
     paths: Sequence[Path],
     diagnosis: Diagnosis,
+    qualities: dict[int, ImageQuality] | None,
+    earlier_in_later: dict[tuple[int, int], float],
 ) -> list[list[str]]:
     """Report sections the options ask for, their figures written into `output`."""
     sections: list[list[str]] = []
     if arguments.timeline:
         timeline_figure(diagnosis).savefig(output / TIMELINE, dpi=TIMELINE_DPI)
         sections += timeline_sections(paths, diagnosis)
-    if arguments.quality:
-        qualities = measure_images(paths, output / QUALITY_CSV)
-        if qualities:
-            quality_figure(len(paths), qualities, diagnosis).savefig(
-                output / QUALITY, dpi=QUALITY_DPI
-            )
-            sections += quality_sections(paths, qualities, diagnosis)
+    if arguments.quality and qualities:
+        quality_figure(len(paths), qualities, diagnosis).savefig(
+            output / QUALITY, dpi=QUALITY_DPI
+        )
+        sections += quality_sections(paths, qualities, diagnosis)
+    if arguments.prefer_sharp and qualities:
+        default_kept = extract_subset(
+            diagnosis.image_count,
+            earlier_in_later,
+            diagnosis.threshold,
+            diagnosis.protected,
+        )
+        sections.append(preference_section(default_kept, diagnosis.kept, qualities))
     return sections

@@ -5,9 +5,11 @@ import time
 
 from dataset_automation.cli.common import (
     check_settings,
+    image_qualities,
     optional_sections,
     output_folder,
     print_summary,
+    sharpness_preference,
 )
 from dataset_automation.features.matching import RatioTestMatcher
 from dataset_automation.features.sift import SiftExtractor
@@ -33,12 +35,14 @@ def run_select(arguments: argparse.Namespace) -> None:
         arguments.neighbours,
     )
     sequence = measured.sequence
+    qualities = image_qualities(arguments, output, sequence.paths)
     diagnosis = diagnose(
         len(sequence.paths),
         sequence.earlier_in_later,
         measured.neighbour_inliers,
         arguments.overlap,
         arguments.protect_weakest,
+        preference=sharpness_preference(arguments, qualities),
     )
     measurement = Measurement(
         method=(
@@ -58,7 +62,14 @@ def run_select(arguments: argparse.Namespace) -> None:
         diagnosis,
         measurement,
         extra_sections=[
-            *optional_sections(arguments, output, sequence.paths, diagnosis),
+            *optional_sections(
+                arguments,
+                output,
+                sequence.paths,
+                diagnosis,
+                qualities,
+                sequence.earlier_in_later,
+            ),
             [
                 (
                     "No map of the survey here: it needs the positions of the cameras, which "

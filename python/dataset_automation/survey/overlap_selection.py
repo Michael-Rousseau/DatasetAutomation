@@ -38,6 +38,7 @@ def extract_subset(
     overlaps: Mapping[tuple[int, int], float],
     threshold: float,
     protected: Collection[int] = (),
+    preference: Mapping[int, float] | None = None,
 ) -> list[int]:
     """Positions of the images to keep so that consecutive kept images overlap by `threshold`.
 
@@ -50,6 +51,10 @@ def extract_subset(
     whatever its overlap, so the subset never has a gap the full sequence did not have. The
     first and last images are always kept, and so are the `protected` ones: the jump never
     passes over them.
+
+    With `preference`, a score per image (its sharpness, say), the jump lands on the image of
+    highest score among those it can reach instead of the furthest: the same overlap is kept
+    between kept images, with shorter jumps and so more images. Ties go to the furthest.
     """
     if not 0 < threshold <= 1:
         raise ValueError(f"threshold must be in (0, 1], got {threshold}")
@@ -61,17 +66,41 @@ def extract_subset(
     last_position = image_count - 1
     while kept[-1] < last_position:
         current = kept[-1]
-        furthest = current + 1
-        for candidate in range(current + 1, image_count):
-            if candidate in always_kept:
-                furthest = candidate
-                break
-            overlap = overlaps.get((current, candidate))
-            if overlap is None or overlap < threshold:
-                break
-            furthest = candidate
-        kept.append(furthest)
+        reachable = _reachable(image_count, overlaps, threshold, always_kept, current)
+        if preference is None or reachable[-1] in always_kept or len(reachable) == 1:
+            kept.append(reachable[-1])
+            continue
+        kept.append(
+            max(reversed(reachable), key=lambda image: preference.get(image, 0.0))
+        )
     return kept
+
+
+def _reachable(
+    image_count: int,
+    overlaps: Mapping[tuple[int, int], float],
+    threshold: float,
+    always_kept: Collection[int],
+    current: int,
+) -> list[int]:
+    """Images the jump from `current` may land on, in order: the next one always, then each
+    following image while it overlaps `current` enough, up to the first protected one."""
+    reachable = [current + 1]
+    if current + 1 in always_kept:
+        return reachable
+    for candidate in range(current + 2, image_count):
+        if candidate in always_kept:
+            reachable.append(candidate)
+            break
+        overlap = overlaps.get((current, candidate))
+        if overlap is None or overlap < threshold:
+            break
+        reachable.append(candidate)
+    # The next image is reachable only through the rule that keeps it whatever its overlap.
+    first = overlaps.get((current, current + 1))
+    if len(reachable) > 1 and (first is None or first < threshold):
+        return reachable[:1]
+    return reachable
 
 
 def extraction_curve(
@@ -79,6 +108,7 @@ def extraction_curve(
     overlaps: Mapping[tuple[int, int], float],
     thresholds: Iterable[float],
     protected: Collection[int] = (),
+    preference: Mapping[int, float] | None = None,
 ) -> list[CurvePoint]:
     """How many images each threshold keeps, in the order the thresholds are given.
 
@@ -88,7 +118,9 @@ def extraction_curve(
         CurvePoint(
             threshold,
             image_count,
-            len(extract_subset(image_count, overlaps, threshold, protected)),
+            len(
+                extract_subset(image_count, overlaps, threshold, protected, preference)
+            ),
         )
         for threshold in thresholds
     ]

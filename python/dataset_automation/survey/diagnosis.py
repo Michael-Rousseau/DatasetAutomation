@@ -75,12 +75,17 @@ def diagnose(
     threshold: float = DEFAULT_OVERLAP,
     protected_share: float = DEFAULT_PROTECTED_SHARE,
     curve_thresholds: Sequence[float] = DEFAULT_CURVE_THRESHOLDS,
+    preference: Mapping[int, float] | None = None,
 ) -> Diagnosis:
     """`earlier_in_later[(i, j)]` is the known share of image i seen by the later image j;
-    `neighbour_inliers[i]` the agreeing matches between images i and i + 1."""
+    `neighbour_inliers[i]` the agreeing matches between images i and i + 1. With
+    `preference`, a score per image, each jump of the selection lands on the best scored image
+    it can reach instead of the furthest."""
     weak = weakest_links(neighbour_inliers, protected_share)
     protected = frozenset(images_of_links(weak))
-    kept = extract_subset(image_count, earlier_in_later, threshold, protected)
+    kept = extract_subset(
+        image_count, earlier_in_later, threshold, protected, preference
+    )
     rows = selection_rows(image_count, earlier_in_later, kept)
     overlaps = neighbour_overlaps(image_count, earlier_in_later)
     unknown = [link for link, overlap in enumerate(overlaps) if overlap is None]
@@ -92,7 +97,7 @@ def diagnose(
         rows=rows,
         protected=protected,
         curve=extraction_curve(
-            image_count, earlier_in_later, curve_thresholds, protected
+            image_count, earlier_in_later, curve_thresholds, protected, preference
         ),
         breaks=stretches(unknown),
         weak_stretches=stretches(weak),
