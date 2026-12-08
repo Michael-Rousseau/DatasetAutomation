@@ -20,9 +20,7 @@ outside that scope is in [`archive/`](archive/README.md).
 ## Setup
 
 ```sh
-uv sync                                    # .venv and Python deps
-uv run python scripts/fetch_mermaid.py     # Mermaid poses and reports into data/mermaid/ (~5 MB)
-uv run python scripts/fetch_mermaid.py --images   # + the images (3.69 GB)
+uv sync    # .venv and Python deps
 ```
 
 ## Usage
@@ -66,6 +64,17 @@ uv run python scripts/overlap/find_duplicates.py --threshold 0.95     # near-cop
 The first two commands match images and are the long ones; the others read their results from
 `outputs/shared.sqlite`. Nothing is ever deleted: a selection is a list of images to keep.
 Each script documents its options and outputs at the top of its file.
+
+## Example data
+
+To try it on a public survey: Mermaid (SEANOE, 1,244 images, licence CC BY-NC-ND, never
+committed). Its reference camera poses are only used to evaluate a selection, never by the
+commands.
+
+```sh
+uv run python scripts/fetch_mermaid.py --images   # into data/mermaid/ (3.69 GB)
+uv run dataset-automation select data/mermaid/images
+```
 
 ## Checks (the same ones CI runs on every pull request)
 
