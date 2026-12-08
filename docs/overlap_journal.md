@@ -1087,3 +1087,51 @@ are not loop candidates), the same kept images reconstructed again:
 Without them the second dataset folds again despite the loop closures, and Mermaid gets
 worse at its weak places. The far pairs stay. (Second dataset: distances to the reconstruction
 made with our pairs, in its units.)
+
+## Report options: `--timeline`, `--quality`, and a `--prefer-sharp` that did not help (branch `a/report-options`, 2026-12-07)
+
+Three proposals made from the point of view of a researcher in 3D reconstruction or
+underwater robotics, built as options of both commands.
+
+**`--timeline`**: the whole dive on one figure, the share of each image seen by the next one,
+kept and removed images, and two lists: where the overlap falls below the 60 % of usual
+photogrammetry practice, and where the camera held still (above 95 % over at least three
+images). On Mermaid it shows at once that the first half of the dive was flown faster
+(overlap about 0.85, almost every image kept) than the second (about 0.90, many removed);
+6 stretches below 60 %, 9 where the camera held still.
+
+**`--quality`**: sharpness (variance of the Laplacian), brightness, contrast and texture (FAST
+corners after a local contrast equalisation) of every image, on a copy reduced to a quarter,
+kept in `image_quality.csv`: 34 s for Mermaid, under a second the next time. Texture is
+counted after equalisation because the raw count followed the contrast: a spread of ×249 over
+Mermaid against ×8.
+
+Measured before writing the explanations: how each measure follows the matches of an image
+with its neighbours (rank correlation over the survey).
+
+| | Sharpness | Brightness | Contrast | Texture |
+|---|---|---|---|---|
+| Mermaid | −0.41 | +0.24 | −0.22 | −0.16 |
+| Second dataset | −0.23 | −0.20 | −0.12 | −0.23 |
+
+None predicts weak links; the sharpest images even have fewer matches. A camera flying low
+sees sharp images but overlaps its neighbours less: the way it is flown weakens the links more
+than the images do. So each weak stretch is explained first by its overlap with the next image
+against the survey's, then by the measures below 70 % of the survey's median. On Mermaid most
+weak stretches are lower overlap only; the high-altitude one (790 to 803) is also blurred
+(×0.64), hazy (×0.66) and without texture (×0.08). On the second dataset the descent (images 5
+to 10) is blurred (×0.28) and without texture (×0.13), where COLMAP cannot place the images;
+the other weak stretches are the turns at the end of each pass (overlap 0.45 to 0.62 against
+0.74).
+
+**`--prefer-sharp`, not kept**: each jump of the selection landing on the sharpest image it
+can reach instead of the furthest. On Mermaid, at 0.80:
+
+| Rule | Kept | Sharpness of the kept images: median, 10th percentile | Kept images below half the median |
+|---|---|---|---|
+| Furthest (default) | 852 | ×1.04, ×0.64 | 12 |
+| Sharpest | 959 | ×1.03, ×0.63 | 13 |
+| Furthest unless 20 % less sharp than the best | 854 | ×1.04, ×0.64 | 12 |
+
+Neighbours are about as sharp as each other; the blurred images kept are kept for want of
+another. The option is on branch `a/prefer-sharp`, not merged.

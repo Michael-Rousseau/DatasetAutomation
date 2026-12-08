@@ -234,8 +234,8 @@ def _weak_section(paths: Sequence[Path], diagnosis: Diagnosis) -> list[str]:
     if not diagnosis.weak_stretches:
         return [*lines, "None."]
     return lines + [
-        f"- {_images(paths, first, last)}"
-        for first, last in _image_stretches(diagnosis.weak_stretches)
+        f"- {image_range(paths, first, last)}"
+        for first, last in image_stretches(diagnosis.weak_stretches)
     ]
 
 
@@ -253,8 +253,8 @@ def _breaks_section(paths: Sequence[Path], diagnosis: Diagnosis) -> list[str]:
     if not diagnosis.breaks:
         return [*lines, "None."]
     return lines + [
-        f"- {_images(paths, first, last)}"
-        for first, last in _image_stretches(diagnosis.breaks)
+        f"- {image_range(paths, first, last)}"
+        for first, last in image_stretches(diagnosis.breaks)
     ]
 
 
@@ -290,7 +290,7 @@ def survey_name(image_root: Path) -> str:
     return f"{resolved.parent.name}/{resolved.name}"
 
 
-def _image_stretches(
+def image_stretches(
     link_stretches: Sequence[tuple[int, int]],
 ) -> list[tuple[int, int]]:
     """Images of stretches of links, stretches that touch merged: links 189 to 190 and 192 to
@@ -310,7 +310,7 @@ def _count(number: int, noun: str) -> str:
     return f"{number:,} {noun if number == 1 else plural}"
 
 
-def _images(paths: Sequence[Path], first: int, last: int) -> str:
+def image_range(paths: Sequence[Path], first: int, last: int) -> str:
     if first == last:
         return f"image {first} (`{paths[first].name}`)"
     return f"images {first} to {last} (`{paths[first].name}` to `{paths[last].name}`)"

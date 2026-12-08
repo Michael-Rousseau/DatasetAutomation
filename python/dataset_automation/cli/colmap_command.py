@@ -17,6 +17,7 @@ import numpy as np
 
 from dataset_automation.cli.common import (
     check_settings,
+    optional_sections,
     output_folder,
     print_summary,
 )
@@ -166,6 +167,7 @@ def run_colmap(arguments: argparse.Namespace) -> None:
         diagnosis,
         measurement,
         extra_sections=[
+            *optional_sections(arguments, output, paths, diagnosis),
             reconstruction_section(diagnosis, reconstruction, kept_names, matching),
             map_section(),
             time_section(seconds, matching.reused),

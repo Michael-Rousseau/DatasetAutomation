@@ -28,6 +28,10 @@ uv run dataset-automation select <folder> --overlap 0.70  # another overlap: the
 uv run dataset-automation colmap <folder>                 # the same with COLMAP, plus a reconstruction and a map
 ```
 
+Options of both commands: `--timeline` adds the whole dive on one figure, with where the
+overlap falls below 60 % and where the camera held still; `--quality` measures each image
+(sharpness, brightness, contrast, texture) and says what makes the weak stretches weak.
+
 `select` needs no COLMAP. It matches each image with the next five (about 3 min for 328
 images, 13 min for 1,244), then writes to `outputs/survey/<folder name>/`: `kept_images.txt`
 (one path per line, for the reconstruction software), `images.csv`, `curve.csv`, `curve.png`

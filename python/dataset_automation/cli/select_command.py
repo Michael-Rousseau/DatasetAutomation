@@ -5,6 +5,7 @@ import time
 
 from dataset_automation.cli.common import (
     check_settings,
+    optional_sections,
     output_folder,
     print_summary,
 )
@@ -57,12 +58,13 @@ def run_select(arguments: argparse.Namespace) -> None:
         diagnosis,
         measurement,
         extra_sections=[
+            *optional_sections(arguments, output, sequence.paths, diagnosis),
             [
                 (
                     "No map of the survey here: it needs the positions of the cameras, which "
                     "`dataset-automation colmap` reconstructs."
                 )
-            ]
+            ],
         ],
     )
     print_summary(diagnosis, measurement.seconds, measurement.reused, output)
