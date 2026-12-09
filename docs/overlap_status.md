@@ -94,6 +94,7 @@ On Mermaid (1,244 images of a diver's survey grid), against the reference poses.
 | Reconstruction of an out-and-back survey with COLMAP's sequential matching only | folded: passes 1.7 units apart from where they belong; with our loop closures 0.19 |
 | … in the stretch where the camera flies highest | worst camera at 0.25 m with all images, 0.34 m with `--min-inliers 300`, 0.8 to 1.4 m without |
 | Overlap of a confirmed far pair | off by 0.056 in median, by more than 0.2 for 2 % |
+| Fewest images that still place the cameras | about a quarter on Mermaid (311 of 1,244), about half on the second dataset (164 of 328); one image in k does as well as the selector at equal size |
 
 On a second dataset without poses or calibration (`data_test_roman/data/set_003`, 328 images)
 the first two commands run unchanged: 98 % of the neighbours are estimated, the only unknown
@@ -105,8 +106,12 @@ ones being where a diver passes in front of the camera.
   below about 40 % of overlap. The camera displacement does not assume a flat scene and is
   unknown three times less often (83 pairs against 279).
 - **Between neighbours, no rule beats another on precision.** Depth precision follows the
-  number of images kept, whatever the rule. What the overlap rule guarantees is that the kept
-  images still chain together, which taking one image in k or a random subset does not.
+  number of images kept, whatever the rule. Measured on the poses, the overlap rule keeps the
+  images chained where one image in k or a random subset does not; reconstructed by COLMAP,
+  one image in k places the cameras as well as the selector down to the breaking point.
+- **The fewest images that reconstruct depend on the survey**: a quarter of Mermaid, half of
+  the second dataset. Placing cameras needs far less than 80 % of overlap; the 80 % is for the
+  dense surface, not measured.
 - **A revisit is almost never the same view again.** Between survey lines, 91 % of the revisits
   are seen 10° apart or more. They are the wide baselines a reconstruction needs, not
   duplicates to remove.
