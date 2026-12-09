@@ -88,10 +88,14 @@ uv run pytest
 
 ```
 python/dataset_automation/
-  survey/          the core, no I/O: overlap of a pair, camera displacement, the two selection
-                   rules, near-duplicates
-  sources/         where the overlaps come from: our own chain (sequential matching), stored runs
-  colmap/          files exchanged with COLMAP
+  cli/             the two commands, select and colmap
+  survey/          the core, no I/O: overlap of a pair, camera displacement, the selection
+                   rules and the diagnosis, near-duplicates
+  sources/         where the overlaps come from: our own chain, COLMAP's database and our loop
+                   closures on it, stored runs; the image measures
+  colmap/          COLMAP's steps, and the files exchanged with it
+  report/          the report: selection, timeline, image quality
+  mapping/         seafloor plane, mosaic and maps from a COLMAP model
   features/        SIFT and Harris, matching, VLAD image vectors, features on disk
   camera/          camera model (Metashape convention), undistortion
   storage/         SQLite schema, run traceability, image registration
@@ -103,3 +107,5 @@ docs/              status, journal, and the original project sheets
 archive/           code set aside, not installed, linted or tested (see archive/README.md)
 data/, outputs/    local only, gitignored
 ```
+
+The packages and what each command runs, as diagrams: [`docs/architecture.md`](docs/architecture.md).
