@@ -8,9 +8,11 @@ the map only.
 
 import argparse
 import json
+import logging
 import time
-from collections.abc import Sequence
-from dataclasses import dataclass
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
@@ -81,6 +83,26 @@ MAP_SLICES = "map_slices.png"
 MAP_HEIGHT = "map_height.png"
 MAP_DPI = 130
 
+logger = logging.getLogger(__name__)
+
+
+@dataclass
+class StepTimes:
+    """Seconds of each step, each logged as it starts and when it ends: the command runs
+    for ten minutes or more, and COLMAP prints only to its log files. A step run twice adds
+    up."""
+
+    seconds: dict[str, float] = field(default_factory=dict)
+
+    @contextmanager
+    def step(self, name: str) -> Iterator[None]:
+        logger.info("%s…", name)
+        start = time.perf_counter()
+        yield
+        elapsed = time.perf_counter() - start
+        self.seconds[name] = self.seconds.get(name, 0.0) + elapsed
+        logger.info("%s: %.0f s", name, elapsed)
+
 
 @dataclass(frozen=True)
 class Matching:
@@ -117,33 +139,31 @@ def run_colmap(arguments: argparse.Namespace) -> None:
     start = time.perf_counter()
     try:
         matching = match_once(workspace, arguments.image_root, arguments.neighbours)
-        seconds = dict(matching.seconds)
-        step = time.perf_counter()
-        overlaps = read_colmap_overlaps(workspace / DATABASE)
-        diagnosis = diagnose(
-            len(overlaps.names),
-            overlaps.earlier_in_later,
-            overlaps.neighbour_inliers,
-            arguments.overlap,
-            arguments.protect_weakest,
-        )
-        seconds["overlaps and selection"] = time.perf_counter() - step
+        times = StepTimes(dict(matching.seconds))
+        with times.step("overlaps and selection"):
+            overlaps = read_colmap_overlaps(workspace / DATABASE)
+            diagnosis = diagnose(
+                len(overlaps.names),
+                overlaps.earlier_in_later,
+                overlaps.neighbour_inliers,
+                arguments.overlap,
+                arguments.protect_weakest,
+            )
         kept_names = [overlaps.names[position] for position in diagnosis.kept]
         reconstruction = reconstruct(
-            workspace, output, arguments.image_root, kept_names, seconds
+            workspace, output, arguments.image_root, kept_names, times
         )
     except ColmapError as error:
         raise SystemExit(str(error)) from error
-    step = time.perf_counter()
-    draw_maps(
-        output,
-        arguments.image_root,
-        overlaps.names,
-        kept_names,
-        diagnosis,
-        reconstruction,
-    )
-    seconds["maps"] = time.perf_counter() - step
+    with times.step("maps"):
+        draw_maps(
+            output,
+            arguments.image_root,
+            overlaps.names,
+            kept_names,
+            diagnosis,
+            reconstruction,
+        )
 
     paths = [arguments.image_root / name for name in overlaps.names]
     measurement = Measurement(
@@ -170,7 +190,7 @@ def run_colmap(arguments: argparse.Namespace) -> None:
             *optional_sections(arguments, output, paths, diagnosis),
             reconstruction_section(diagnosis, reconstruction, kept_names, matching),
             map_section(),
-            time_section(seconds, matching.reused),
+            time_section(times.seconds, matching.reused),
         ],
         extra_files=[
             (
@@ -202,6 +222,7 @@ def match_once(workspace: Path, image_root: Path, neighbour_count: int) -> Match
     if record.exists() and database.exists():
         stored = json.loads(record.read_text())
         if stored["settings"] == settings:
+            logger.info("matching reused from %s", workspace)
             return Matching(
                 seconds=stored["seconds"],
                 loops_proposed=stored["loops"]["proposed"],
@@ -211,32 +232,32 @@ def match_once(workspace: Path, image_root: Path, neighbour_count: int) -> Match
     record.unlink(missing_ok=True)
     for suffix in ("", "-shm", "-wal"):
         Path(f"{database}{suffix}").unlink(missing_ok=True)
-    seconds = {
-        "feature extraction": extract_features(workspace, image_root),
-        "matching neighbours": match_neighbours(workspace, neighbour_count),
-        "matching far pairs": match_far_pairs(workspace),
-    }
-    step = time.perf_counter()
-    loops = propose_loop_pairs(database)
-    seconds["loop candidates"] = time.perf_counter() - step
-    with (workspace / LOOP_PAIRS).open("w") as file:
-        write_match_list(file, loops.pairs)
-    seconds["verifying loop candidates"] = match_listed_pairs(
-        workspace, workspace / LOOP_PAIRS
-    )
+    times = StepTimes()
+    with times.step("feature extraction"):
+        extract_features(workspace, image_root)
+    with times.step("matching neighbours"):
+        match_neighbours(workspace, neighbour_count)
+    with times.step("matching far pairs"):
+        match_far_pairs(workspace)
+    with times.step("loop candidates"):
+        loops = propose_loop_pairs(database)
+        with (workspace / LOOP_PAIRS).open("w") as file:
+            write_match_list(file, loops.pairs)
+    with times.step("verifying loop candidates"):
+        match_listed_pairs(workspace, workspace / LOOP_PAIRS)
     verified = count_verified(database, loops.pairs)
     record.write_text(
         json.dumps(
             {
                 "settings": settings,
-                "seconds": seconds,
+                "seconds": times.seconds,
                 "loops": {"proposed": len(loops.pairs), "verified": verified},
             },
             indent=2,
         )
     )
     return Matching(
-        seconds=seconds,
+        seconds=times.seconds,
         loops_proposed=len(loops.pairs),
         loops_verified=verified,
         reused=False,
@@ -248,37 +269,40 @@ def reconstruct(
     output: Path,
     image_root: Path,
     kept_names: Sequence[str],
-    seconds: dict[str, float],
+    times: StepTimes,
 ) -> Reconstruction:
     """Reconstruct the kept images, export the largest piece, and place the removed images
-    into it. Adds the time of each step to `seconds`."""
+    into it. Each step is timed in `times`."""
     image_list = workspace / KEPT_LIST
     image_list.write_text("".join(f"{name}\n" for name in kept_names))
-    seconds["reconstruction of the kept images"] = map_images(
-        workspace, image_root, image_list
-    )
+    with times.step("reconstruction of the kept images"):
+        map_images(workspace, image_root, image_list)
     pieces = sorted(
         path for path in (workspace / KEPT_MODELS).iterdir() if path.is_dir()
     )
     if not pieces:
         raise ColmapError(f"COLMAP reconstructed nothing, see {workspace}/log_map.txt")
-    step = time.perf_counter()
     sizes = {}
-    for piece in pieces:
-        export_text(workspace, piece, output / MODEL_KEPT / piece.name)
-        sizes[piece] = len(read_poses(output / MODEL_KEPT / piece.name / "images.txt"))
-    seconds["exports"] = time.perf_counter() - step
+    with times.step("exports"):
+        for piece in pieces:
+            export_text(workspace, piece, output / MODEL_KEPT / piece.name)
+            sizes[piece] = len(
+                read_poses(output / MODEL_KEPT / piece.name / "images.txt")
+            )
     largest = max(pieces, key=sizes.__getitem__)
     kept_model = output / MODEL_KEPT / largest.name
     errors = read_point_errors(kept_model / "points3D.txt")
     all_images: Path | None = output / MODEL_ALL
     try:
-        seconds["placing the removed images"] = register_images(workspace, largest)
-        seconds["exports"] += export_text(
-            workspace, workspace / ALL_MODEL, output / MODEL_ALL
-        )
+        with times.step("placing the removed images"):
+            register_images(workspace, largest)
+        with times.step("exports"):
+            export_text(workspace, workspace / ALL_MODEL, output / MODEL_ALL)
     except ColmapError:
         # The kept reconstruction stands without them; the map then shows the kept images.
+        logger.warning(
+            "COLMAP could not place the removed images: the map shows the kept ones"
+        )
         all_images = None
     return Reconstruction(
         kept_model=kept_model,
