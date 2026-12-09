@@ -1,4 +1,4 @@
-"""COLMAP's command-line steps, run on the CPU, each timed and logged to a file.
+"""COLMAP's command-line steps, run on the CPU, each logged to a file.
 
 COLMAP is an external program (https://colmap.github.io/install.html), not a Python
 dependency. Every step writes into one workspace folder:
@@ -12,7 +12,6 @@ dependency. Every step writes into one workspace folder:
 
 import shutil
 import subprocess
-import time
 from pathlib import Path
 
 DATABASE = "database.db"
@@ -39,10 +38,10 @@ def colmap_program() -> str:
     return program
 
 
-def extract_features(workspace: Path, image_root: Path) -> float:
+def extract_features(workspace: Path, image_root: Path) -> None:
     """SIFT features of every image of `image_root`, one OPENCV camera for all of them,
-    calibrated by COLMAP itself. Returns the seconds it took."""
-    return _run(
+    calibrated by COLMAP itself."""
+    _run(
         workspace,
         "extract",
         "feature_extractor",
@@ -55,10 +54,10 @@ def extract_features(workspace: Path, image_root: Path) -> float:
     )  # fmt: skip
 
 
-def match_neighbours(workspace: Path, neighbour_count: int) -> float:
+def match_neighbours(workspace: Path, neighbour_count: int) -> None:
     """Each image with the next `neighbour_count`, every one of them: the overlaps the
     selection reads."""
-    return _run(
+    _run(
         workspace,
         "match_neighbours",
         "sequential_matcher",
@@ -69,10 +68,10 @@ def match_neighbours(workspace: Path, neighbour_count: int) -> float:
     )  # fmt: skip
 
 
-def match_far_pairs(workspace: Path) -> float:
+def match_far_pairs(workspace: Path) -> None:
     """Pairs 1, 2, 4, 8 … images apart, which tie the survey lines together. Pairs already
     matched are not matched again."""
-    return _run(
+    _run(
         workspace,
         "match_far",
         "sequential_matcher",
@@ -83,9 +82,9 @@ def match_far_pairs(workspace: Path) -> float:
     )  # fmt: skip
 
 
-def match_listed_pairs(workspace: Path, pairs_file: Path) -> float:
+def match_listed_pairs(workspace: Path, pairs_file: Path) -> None:
     """Match and verify the pairs of `pairs_file`, two image names per line."""
-    return _run(
+    _run(
         workspace,
         "match_loops",
         "matches_importer",
@@ -96,13 +95,13 @@ def match_listed_pairs(workspace: Path, pairs_file: Path) -> float:
     )  # fmt: skip
 
 
-def map_images(workspace: Path, image_root: Path, image_list: Path) -> float:
+def map_images(workspace: Path, image_root: Path, image_list: Path) -> None:
     """Reconstruct the images named in `image_list` only, with the global mapper: three times
     faster than the incremental one on Mermaid for the same positions."""
     output = workspace / KEPT_MODELS
     shutil.rmtree(output, ignore_errors=True)
     output.mkdir(parents=True)
-    return _run(
+    _run(
         workspace,
         "map",
         "global_mapper",
@@ -113,13 +112,13 @@ def map_images(workspace: Path, image_root: Path, image_list: Path) -> float:
     )  # fmt: skip
 
 
-def register_images(workspace: Path, model: Path) -> float:
+def register_images(workspace: Path, model: Path) -> None:
     """Add to `model` every image of the database it does not hold yet, without
     reconstructing again: the removed images, placed for the map."""
     output = workspace / ALL_MODEL
     shutil.rmtree(output, ignore_errors=True)
     output.mkdir(parents=True)
-    return _run(
+    _run(
         workspace,
         "register",
         "image_registrator",
@@ -129,10 +128,10 @@ def register_images(workspace: Path, model: Path) -> float:
     )  # fmt: skip
 
 
-def export_text(workspace: Path, model: Path, output: Path) -> float:
+def export_text(workspace: Path, model: Path, output: Path) -> None:
     """The model as text files (cameras, images, points3D) and as a PLY point cloud."""
     output.mkdir(parents=True, exist_ok=True)
-    seconds = _run(
+    _run(
         workspace,
         f"export_{output.name}",
         "model_converter",
@@ -140,7 +139,7 @@ def export_text(workspace: Path, model: Path, output: Path) -> float:
         "--output_path", str(output),
         "--output_type", "TXT",
     )  # fmt: skip
-    return seconds + _run(
+    _run(
         workspace,
         f"export_{output.name}_ply",
         "model_converter",
@@ -150,9 +149,8 @@ def export_text(workspace: Path, model: Path, output: Path) -> float:
     )  # fmt: skip
 
 
-def _run(workspace: Path, step: str, command: str, *arguments: str) -> float:
+def _run(workspace: Path, step: str, command: str, *arguments: str) -> None:
     log = workspace / f"log_{step}.txt"
-    start = time.perf_counter()
     with log.open("w") as output:
         finished = subprocess.run(
             [colmap_program(), command, *arguments],
@@ -162,4 +160,3 @@ def _run(workspace: Path, step: str, command: str, *arguments: str) -> float:
         )
     if finished.returncode != 0:
         raise ColmapError(f"COLMAP {command} failed, see {log}")
-    return time.perf_counter() - start
