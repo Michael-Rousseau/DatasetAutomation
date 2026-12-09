@@ -1135,3 +1135,76 @@ can reach instead of the furthest. On Mermaid, at 0.80:
 
 Neighbours are about as sharp as each other; the blurred images kept are kept for want of
 another. The option is on branch `a/prefer-sharp`, not merged.
+
+## How few images still reconstruct: one image in k against the selector (2026-12-08)
+
+Asked while preparing the presentation: is the selector more than a threshold on redundancy,
+and does taking one image in k do as well? One-off scripts, not kept.
+
+**One image in two on the second dataset** (328 images, 164 kept). Distances to the
+reconstruction from our pairs, in its units (the camera flies about 1.2 above the seafloor):
+
+| | Images | Placed | Median | Worst | Time |
+|---|---|---|---|---|---|
+| Our selection at 0.80 (the command, 2026-12-06) | 322 | 316, in one piece | 0.19 | 0.8 to 0.9 | 682 s end to end |
+| One in two, from the same database | 164 | 159, in one piece | 0.23 | 32.5 (one camera) | 30 s of mapping |
+| One in two, matched on its own (`colmap --overlap 1.0` on the 164) | 164 | 159, and 3 apart | 0.21 | 0.80 | 305 s end to end |
+
+It holds although consecutive kept images overlap only 0.58 in median. COLMAP's verified
+matches, by distance in the sequence: 1,407 between neighbours, 737 two apart, 259 three apart,
+105 four apart (one pair in ten with none), 42 five apart. Placing a camera needs tens of
+matches, not 80 % of overlap; the 80 % of photogrammetry practice is for the dense surface (a
+point of the seafloor is seen by about 1 / (1 − p) images: 5 at 0.80, 2.4 at 0.58), which is
+not measured here.
+
+**Down to the breaking point.** Every subset reconstructed by the global mapper from a copy of
+the `colmap` command's database, so every rule draws from the same pairs (neighbours, far
+pairs, our loop closures). The selector is the product's (overlaps from the database, the 5 %
+weakest links protected), at the highest threshold that keeps no more images than the fixed
+rule. Criterion fixed before running: a subset holds if its largest piece has at least 95 % of
+the images asked and its median distance is at most 1.5 times the full set's.
+
+Second dataset, in the units of the reconstruction from our pairs:
+
+| Images kept, of 328 | One in k | Selector |
+|---|---|---|
+| 328 | 0.44, 33 cameras beyond 1 | – |
+| 164 and 161 | one in 2: 0.23, 1 beyond 1, holds | 0.50: 0.31, 19 beyond 1, holds |
+| 110 | one in 3: 3.2, breaks | 0.31: 3.8, breaks |
+| 82 | one in 4: 3.3, breaks | cannot (floor at 108) |
+| 66 | one in 5: 3.4, breaks | cannot |
+
+Mermaid, to the reference poses; the full set is COLMAP's own matching on every image
+(2026-11-29), not run again:
+
+| Images kept, of 1,244 | One in k | Selector |
+|---|---|---|
+| 1,244 | 1.9 cm, worst 0.19 m | – |
+| 622 and 603 | one in 2: 1.8 cm, worst 0.41 m, holds | 0.71: 2.3 cm, worst 0.36 m, holds |
+| 415 | one in 3: 2.0 cm, worst 2.9 m, holds | 0.58: 3.0 cm, worst 0.25 m, breaks by the criterion (2.85 cm) |
+| 357 | – | 0.50: 2.8 cm, worst 23 m, holds |
+| 311 and 312 | one in 4: 2.4 cm, worst 13.6 m, holds | its floor: 2.1 cm, worst 0.18 m, holds |
+| 208 | one in 6: 3 pieces (167, 4, 3), 3.5 m, breaks | cannot (floor at 312) |
+| 156 | one in 8: 10 cm, worst 238 m, breaks | cannot |
+
+- **The minimum depends on the survey**: about a quarter of Mermaid's images (311 hold, 208
+  break), about half of the second dataset's (164 hold, 110 break). No fixed rate fits both:
+  one in four holds on Mermaid and breaks the second dataset; one in two holds on both, and
+  keeps on Mermaid twice what it needs.
+- **The selector does not find that minimum.** At 0.80 it removes 29 % of Mermaid where 75 %
+  could go; lower, it breaks the second dataset where the fixed rule does. It cannot go below
+  108 and 312 images: it knows overlaps up to 5 images apart only, and keeps the protected
+  images.
+- **At equal size, no rule wins.** Both give an occasional aberrant camera (2.9, 13.6 and 23 m
+  on Mermaid), and COLMAP varies between runs as much as the rules differ: the full second
+  dataset comes out at 0.44 here, our 0.80 selection at 0.19 from the same database on
+  2026-12-06; one in two gave a worst camera of 32.5, then 33.7, the second time.
+- **The breaks are sudden and silent**: from 2 cm to metres between two steps, with 96 to 99 %
+  of the images still "placed".
+- The criterion looks at the median only: it misses single aberrant cameras, and fails the
+  selector at 0.58 by 0.15 cm.
+
+Limits: one run per subset, two datasets, camera positions only; what fewer views cost the
+dense surface is not measured. Not tried: a selector aimed at the fewest images that still
+reconstruct (enough verified matches between kept images, set at the breaking points of these
+two surveys), tested on a third dataset.
