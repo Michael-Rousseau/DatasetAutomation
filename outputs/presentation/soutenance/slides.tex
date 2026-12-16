@@ -413,10 +413,64 @@
 
 
 % =====================================================================
-\section{Produit}
+\section{Mires}
 % =====================================================================
 
 % 8:45
+\begin{frame}{Les mires : les trouver, lire leur numéro}
+    \begin{columns}[T]
+        \begin{column}{0.5\textwidth}
+            \centering
+            \includegraphics[width=\linewidth]{img/mire_photo.jpg}\\
+            {\tiny Second jeu : trois mires trouvées et lues ; à droite, une charte de couleurs, écartée.\par}
+        \end{column}
+        \begin{column}{0.48\textwidth}
+            \scriptsize
+            \begin{itemize}
+                \item Des plaques numérotées posées sur le fond : un damier 3 $\times$ 3, le numéro au centre. Pas des marqueurs ArUco.
+                \item \textbf{Trouver} : des quadrilatères clairs (seuil adaptatif), gardés s'ils passent trois contrôles : le motif du damier, le contraste avec le fond, des bords nets.
+                \item \textbf{Lire} : la plaque redressée ; son centre comparé aux numéros possibles, dessinés dans une police proche.
+                \item \textbf{Aucun étiquetage à la main} : le tableur de l'équipe (les mires vues sur chaque photo) sert seulement à mesurer.
+            \end{itemize}
+        \end{column}
+    \end{columns}
+
+    \begin{exampleblock}{À retenir}
+        \scriptsize Les coins des mires donnent l'échelle réelle de la reconstruction.
+    \end{exampleblock}
+\end{frame}
+
+% 9:30
+\begin{frame}{Mires : résultats sur le second jeu}
+    \scriptsize
+    \centering
+    \begin{tabular}{@{}lr@{}}
+        \toprule
+        Photos avec mires où une plaque est trouvée & 102 / 166 (61 \%) \\
+        Photos sans mire où une plaque est trouvée & 3 / 162 \\
+        Numéros lus présents dans la liste de la photo & \textbf{94 \%} (au hasard : 49 \%) \\
+        Photos à une seule mire : numéro juste & 25 / 26 \\
+        Temps pour 328 photos & 3 min 40 \\
+        \bottomrule
+    \end{tabular}
+
+    \medskip
+    \includegraphics[width=0.78\textwidth]{img/mire_plates.png}\\
+    {\tiny La plaque la mieux vue de chaque numéro, redressée, et le numéro lu.}
+
+    \raggedright
+    \begin{exampleblock}{À retenir}
+        Lues juste quand elles sont nettes. Limite : les mires lointaines et vues de biais (M1, M2) ne sont presque jamais trouvées ; 30 \% des mires listées le sont. Suite : un détecteur appris, pré-rempli par nos 127 plaques, puis l'échelle.
+    \end{exampleblock}
+    \src{Tableur de l'équipe, relevé NI202409\_CAP-EC\_D04 ; détail dans docs/targets.md}
+\end{frame}
+
+
+% =====================================================================
+\section{Produit}
+% =====================================================================
+
+% 10:15
 \begin{frame}{Le produit : deux commandes}
     \begin{columns}[T]
         \begin{column}{0.46\textwidth}
@@ -442,7 +496,7 @@
     \end{columns}
 \end{frame}
 
-% 9:30 -- démo (docs/demo.md)
+% 11:00 -- démo (docs/demo.md)
 \begin{frame}
     \centering
     \Large Merci\\[6pt]
