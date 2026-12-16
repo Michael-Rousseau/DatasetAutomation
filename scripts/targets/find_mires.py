@@ -3,14 +3,15 @@
     uv run python scripts/targets/find_mires.py data_test_roman/data/set_003 --site cap-de-nice \\
         --spreadsheet "Underwater Dataset_Mires.xlsx" --sheet NI202409_CAP-EC_D04
 
-About 2 s per image and per worker (328 images: about 2 min on 8 cores). Writes to
+About 4 s per image and per worker (328 images: about 3 min 40 s on 7 workers). Writes to
 outputs/targets/<folder name>/:
 
     mires.csv    one row per plate: image, ID read (empty when unreadable), similarity, margin,
                  centre and size in pixels, the four corners, the three detection measures
     images.csv   one row per image: the IDs read, sorted, to sort the images by mire
     plates.png   every plate found, straightened, with the number read
-    report.md    with --spreadsheet: the comparison with the hand-made list
+    report.md    plates found and numbers read, the gallery, and with --spreadsheet the
+                 comparison with the hand-made list (scripts/demo/open_report.sh shows it)
 
 `--site` sets the numbers that can be read (see targets/numbers.py), `--numbers` lists them.
 """
@@ -18,6 +19,7 @@ outputs/targets/<folder name>/:
 import argparse
 import csv
 import os
+from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
@@ -73,12 +75,14 @@ def main() -> None:
     write_gallery(output / "plates.png", found)
     print(f"written to {output}")
 
+    lines = [f"# Mires of {arguments.folder.name}", "", *summary(found)]
     if arguments.spreadsheet:
         listed = read_mire_sheet(arguments.spreadsheet, arguments.sheet)
         reads = {image: [m.mire for m in mires] for image, mires in found.items()}
         missing = sum(image not in listed for image in reads)
-        lines = [
-            f"# Mires of {arguments.folder.name} against the hand-made list",
+        lines += [
+            "",
+            "## Against the hand-made list",
             "",
             (
                 f"Sheet `{arguments.sheet}` of `{arguments.spreadsheet.name}`; "
@@ -87,8 +91,31 @@ def main() -> None:
             "",
             *describe(compare(reads, listed)),
         ]
-        (output / "report.md").write_text("\n".join(lines) + "\n")
-        print("\n".join(lines))
+    print("\n".join(lines))
+    lines += [
+        "",
+        "## Plates found",
+        "",
+        "Each plate straightened, with the number read (? when unreadable), image by image.",
+        "",
+        "![Every plate found, straightened, with the number read](plates.png)",
+    ]
+    (output / "report.md").write_text("\n".join(lines) + "\n")
+
+
+def summary(found: dict[str, list[FoundMire]]) -> list[str]:
+    plates = [mire for mires in found.values() for mire in mires]
+    with_plates = sum(bool(mires) for mires in found.values())
+    per_id = Counter(mire.mire for mire in plates if mire.mire)
+    read = ", ".join(
+        f"{mire} ×{count}"
+        for mire, count in sorted(per_id.items(), key=lambda item: int(item[0][1:]))
+    )
+    unread = sum(mire.mire is None for mire in plates)
+    return [
+        f"- {len(found)} images, {len(plates)} plates found in {with_plates} of them",
+        f"- Numbers read: {read or 'none'}; {unread} plates unreadable",
+    ]
 
 
 def parse_arguments() -> argparse.Namespace:
