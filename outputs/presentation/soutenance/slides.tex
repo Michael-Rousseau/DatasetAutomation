@@ -1,0 +1,473 @@
+\documentclass[11pt]{beamer}
+\usetheme{Singapore}
+\usefonttheme{serif}
+
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage[T1]{fontenc}
+
+\usepackage{booktabs}
+\usepackage{array}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+
+\setbeamertemplate{caption}[numbered]
+\setbeamertemplate{navigation symbols}{}
+
+% Source / crédit en bas de slide
+\newcommand{\src}[1]{\par\vfill\hfill{\tiny\color{gray}#1}}
+\newcommand{\ok}{\textcolor{green!50!black}{\textbf{oui}}}
+
+\author[Apping 3]{Michael Rousseau \\ Antoine Ganeau \\ Roman Morlière \\ }
+\title[Dataset Automation]{Dataset Automation}
+\subtitle{Choisir les images d'un relevé sous-marin avant de le reconstruire}
+\logo{\includegraphics[height=0.5cm]{img/logo-epita-nb.jpg}}
+% Le logo dans le pied de page, sous la zone de texte : à droite du texte, il le chevauchait.
+\setbeamertemplate{sidebar right}{}
+\setbeamertemplate{footline}{\leavevmode\hfill\insertlogo\hspace*{2mm}\vskip1mm}
+\titlegraphic{\includegraphics[height=1.8cm]{img/logo-epita-nb.jpg}}
+\date{\today}
+
+% Soutenance de 15 min, démo comprise : les temps visés sont en commentaire sur chaque slide.
+
+\begin{document}
+
+% 0:00 -- lancer la démo dans le terminal pendant cette slide (docs/demo.md)
+% Le grand logo de la page de titre suffit : pas le petit en bas à droite.
+{\logo{}
+\begin{frame}
+    \titlepage
+\end{frame}
+}
+
+
+% =====================================================================
+\section{Contexte}
+% =====================================================================
+
+% 0:15
+\begin{frame}{La photogrammétrie en une slide}
+    \centering
+    \begin{tikzpicture}[x=0.8cm,y=0.78cm]
+        % Les empreintes se superposent : plus foncé là où plusieurs photos voient le fond.
+        \foreach \x in {0.9,2.5,4.1} {
+            \fill[blue!40, opacity=0.3] (\x,2.3) -- (\x-1.5,0.18) -- (\x+1.5,0.18) -- cycle;
+        }
+        \fill[brown!25] (-0.8,0.15) .. controls (0.5,0.45) and (1.5,-0.05) .. (2.5,0.2)
+            .. controls (3.4,0.45) and (4.4,0.0) .. (5.8,0.2) -- (5.8,-0.3) -- (-0.8,-0.3) -- cycle;
+        \draw[brown!60!black, thick] (-0.8,0.15) .. controls (0.5,0.45) and (1.5,-0.05) .. (2.5,0.2)
+            .. controls (3.4,0.45) and (4.4,0.0) .. (5.8,0.2);
+        \coordinate (P) at (2.5,0.2);
+        \foreach \x in {0.9,2.5,4.1} { \draw[red!75!black, thick] (\x,2.3) -- (P); }
+        \fill[red!75!black] (P) circle (2.2pt);
+        \foreach \x/\n in {0.9/1,2.5/2,4.1/3} {
+            \fill[black!75] (\x-0.25,2.3) rectangle (\x+0.25,2.6);
+            \node[above, font=\scriptsize] at (\x,2.6) {photo \n};
+        }
+        \draw[-{Stealth}, gray, thick] (0.2,3.35) -- (4.8,3.35) node[midway, above, font=\tiny] {sens de la plongée};
+        \node[font=\tiny, red!75!black] at (2.5,-0.6) {un même point du fond, vu par 3 photos};
+    \end{tikzpicture}
+
+    \footnotesize
+    \raggedright
+    \begin{enumerate}
+        \item \textbf{Apparier} : retrouver les mêmes points dans plusieurs photos.
+        \item \textbf{Placer les caméras} : en déduire d'où chaque photo a été prise (reconstruction éparse, SfM).
+        \item \textbf{Surface dense} : calculer la profondeur de chaque pixel ; c'est le modèle 3D.
+    \end{enumerate}
+
+    \begin{exampleblock}{À retenir}
+        Les photos doivent se chevaucher pour que la 3D marche ; mais chaque photo en plus coûte du calcul.
+    \end{exampleblock}
+\end{frame}
+
+% 1:15
+\begin{frame}{Le problème et la question}
+    \footnotesize
+    \begin{itemize}
+        \item Mermaid : \textbf{1 244 photos} prises par des plongeurs à 18,7 m de fond ; deux photos qui se suivent partagent \textbf{87 \%} de ce qu'elles montrent.
+        \item La reconstruction, surtout la surface dense, coûte en proportion du nombre de photos.
+        \item Des règles existent (80 \% en photogrammétrie, images clés du SLAM), mais \textbf{aucun outil ouvert ne choisit les photos d'un relevé} avant de le reconstruire.
+    \end{itemize}
+
+    \begin{block}{Question de recherche}
+        À partir des seules photos, peut-on choisir automatiquement un sous-ensemble plus petit qui donne une reconstruction 3D aussi bonne ?
+    \end{block}
+
+    \begin{enumerate}
+        \item[Q1] \textbf{Mesurer} : de combien deux photos se recouvrent-elles, d'après les images seules ?
+        \item[Q2] \textbf{Choisir} : garder 80 \% de recouvrement préserve-t-il la 3D ?
+        \item[Q3] \textbf{Le minimum} : combien de photos peut-on retirer avant que la reconstruction casse ?
+    \end{enumerate}
+    \scriptsize Contrainte : ni position, ni GPS, ni GPU ; un portable.
+\end{frame}
+
+% 2:15
+\begin{frame}{Comment on juge}
+    \begin{columns}[T]
+        \begin{column}{0.54\textwidth}
+            \scriptsize
+            \begin{block}{Mermaid : une vérité terrain}
+                1 244 photos, 18,7 m de fond ; la position de chaque caméra est connue (Metashape, 5 points de contrôle).
+            \end{block}
+            \begin{block}{La mesure}
+                Aligner nos caméras sur la référence, mesurer l'écart : \textbf{2,0 cm} en médiane avec toutes les photos.\\[2pt]
+                \textbf{Cassée} (fixé avant les essais) : moins de 95 \% des photos dans un seul morceau, ou un écart plus de 1,5 fois celui de toutes les photos.
+            \end{block}
+            \begin{block}{Second jeu : sans vérité terrain}
+                328 photos en allers-retours, comparées à leur reconstruction avec toutes les photos.
+            \end{block}
+        \end{column}
+        \begin{column}{0.44\textwidth}
+            \centering
+            \includegraphics[width=\linewidth]{img/mermaid_cameras.png}\\
+            {\tiny Mermaid : les 1 244 positions de référence.}\\[6pt]
+            \scriptsize Les positions servent à juger, jamais à choisir.
+        \end{column}
+    \end{columns}
+    \src{Avanthey \& Beaudoin, \textit{Mermaid Underwater Dataset}, SEANOE, 2023, CC BY-NC-ND 4.0}
+\end{frame}
+
+
+% =====================================================================
+\section{Méthode}
+% =====================================================================
+
+% 3:00
+\begin{frame}{Q1 : mesurer le recouvrement}
+    \begin{columns}[T]
+        \begin{column}{0.4\textwidth}
+            \centering
+            \begin{tikzpicture}[x=1cm,y=1cm]
+                \draw[thick, blue!70!black, fill=blue!8] (0,0) rectangle (2.6,1.8);
+                \begin{scope}
+                    \clip (0,0) rectangle (2.6,1.8);
+                    \fill[green!50!black, opacity=0.35] (1.1,0.35) -- ++(12:2.6) -- ++(102:1.8) -- ++(192:2.6) -- cycle;
+                \end{scope}
+                \draw[thick, orange!85!black] (1.1,0.35) -- ++(12:2.6) -- ++(102:1.8) -- ++(192:2.6) -- cycle;
+                \node[font=\scriptsize, blue!70!black] at (0.3,1.55) {A};
+                \node[font=\scriptsize, orange!85!black] at (3.9,1.9) {B};
+                \node[font=\tiny, green!30!black] at (1.85,1.05) {commun};
+            \end{tikzpicture}
+
+            \vspace{4pt}
+            \footnotesize
+            $O(A \rightarrow B) = \dfrac{\text{aire commune}}{\text{aire de } A}$\\[2pt]
+            {\scriptsize la part de A que B voit aussi}
+        \end{column}
+        \begin{column}{0.58\textwidth}
+            \scriptsize
+            \begin{enumerate}
+                \item Des points remarquables (SIFT) dans chaque photo, retrouvés dans les \textbf{5 suivantes}.
+                \item Une \textbf{homographie} par paire (la déformation d'un plan), robuste aux faux appariements (RANSAC) : elle projette le contour de A dans B.
+                \item Trop peu de points concordants : recouvrement \textbf{inconnu}, jamais inventé.
+            \end{enumerate}
+
+            \medskip
+            \begin{tabular}{@{}lrr@{}}
+                \toprule
+                Mermaid, contre la vérité & mesurées & écart \\
+                \midrule
+                Photos voisines & 100 \% & 0,025 \\
+                5 photos d'écart & 87 \% & 0,054 \\
+                \bottomrule
+            \end{tabular}
+
+            \medskip
+            Limite : un fond plat est supposé ; le relief fausse la mesure sous $\approx$ 40 \% de recouvrement.
+        \end{column}
+    \end{columns}
+
+    \begin{exampleblock}{À retenir}
+        Oui : entre voisines, la mesure tombe à 2,5 points de la vérité.
+    \end{exampleblock}
+\end{frame}
+
+% 4:00
+\begin{frame}{Choisir les photos}
+    \centering
+    \begin{tikzpicture}[x=1cm,y=1cm]
+        \foreach \i in {1,...,12} {
+            \pgfmathsetmacro\x{0.7*(\i-1)}
+            \draw[fill=gray!20, draw=gray] (\x,0) rectangle ++(0.55,0.55);
+            \node[font=\tiny, gray] at (\x+0.275,-0.17) {\i};
+        }
+        \foreach \i in {1,5,8,9,12} {
+            \pgfmathsetmacro\x{0.7*(\i-1)}
+            \draw[fill=green!35, draw=green!45!black, thick] (\x,0) rectangle ++(0.55,0.55);
+        }
+        \foreach \i in {8,9} {
+            \pgfmathsetmacro\x{0.7*(\i-1)}
+            \draw[orange!90!black, very thick] (\x-0.05,-0.05) rectangle ++(0.65,0.65);
+        }
+        \draw[-{Stealth}, thick] (0.275,0.62) to[bend left=35] node[above, font=\tiny] {$\geq 80\,\%$} (3.075,0.62);
+        \draw[-{Stealth}, thick] (3.075,0.62) to[bend left=35] node[above, font=\tiny] {$\geq 80\,\%$} (5.175,0.62);
+        \draw[-{Stealth}, thick] (5.875,0.62) to[bend left=35] node[above, font=\tiny] {$\geq 80\,\%$} (7.975,0.62);
+        \node[font=\tiny, orange!90!black] at (5.525,-0.5) {lien faible : les deux gardées};
+        \fill[green!35, draw=green!45!black] (0,-0.95) rectangle ++(0.25,0.25);
+        \node[font=\tiny, right] at (0.3,-0.83) {gardée};
+        \fill[gray!20, draw=gray] (1.5,-0.95) rectangle ++(0.25,0.25);
+        \node[font=\tiny, right] at (1.8,-0.83) {retirée};
+    \end{tikzpicture}
+
+    \footnotesize
+    \raggedright
+    \begin{itemize}
+        \item \textbf{Règle} : depuis la dernière photo gardée, avancer tant que la suivante la recouvre encore à 80 \% ou plus ; garder la dernière. Seuil réglable (\texttt{-{}-overlap}), recalculé en 1 s.
+        \item \textbf{Pourquoi 80 \%} : la règle habituelle en photogrammétrie ; chaque point du fond reste vu par $\approx$ 5 photos, ce que demande la surface dense.
+        \item \textbf{Garde-fous} : les deux photos des 5 \% de liens les plus faibles sont gardées ; après un recouvrement inconnu, la photo suivante aussi.
+    \end{itemize}
+
+    \begin{exampleblock}{À retenir}
+        On retire les photos que les gardées voient déjà ; combien, c'est le relevé qui le dit.
+    \end{exampleblock}
+\end{frame}
+
+% 4:45
+\begin{frame}{Les revisites}
+    \begin{columns}[T]
+        \begin{column}{0.42\textwidth}
+            \centering
+            \begin{tikzpicture}[x=1cm,y=1cm]
+                \draw[thick, blue!60!black, -{Stealth}] (0,0) -- (3.2,0) arc[start angle=-90, end angle=90, radius=0.3]
+                    -- (0,0.6) arc[start angle=270, end angle=90, radius=0.3] -- (3.2,1.2);
+                \foreach \x in {0.2,0.6,...,3.0} {
+                    \fill (\x,0) circle (1.1pt);
+                    \fill (\x,0.6) circle (1.1pt);
+                    \fill (\x,1.2) circle (1.1pt);
+                }
+                \draw[red!75!black, very thick, dashed] (1.4,0.05) -- (1.4,0.55);
+                \node[font=\tiny, red!75!black, align=center] at (1.6,-0.45) {même endroit,\\des centaines de photos plus tard};
+            \end{tikzpicture}
+        \end{column}
+        \begin{column}{0.56\textwidth}
+            \scriptsize
+            \begin{itemize}
+                \item La caméra fait des allers-retours : les 5 voisines ne voient pas ces revisites.
+                \item \textbf{VLAD} : chaque photo résumée en une \og empreinte\fg{} ; 10 candidates par photo, à plus de 30 photos d'écart, chacune vérifiée par appariement.
+                \item Mermaid : 95 \% des photos reliées à une autre passe ; aucun faux lien parmi 982 candidates qui ne se recouvrent pas.
+            \end{itemize}
+        \end{column}
+    \end{columns}
+
+    \centering
+    \includegraphics[width=0.56\textwidth]{img/roman_map.png}
+
+    \begin{exampleblock}{À retenir}
+        \scriptsize Second jeu : sans revisites, l'aller et le retour se retrouvent côte à côte, sans alerte (écart 1,71) ; avec, superposés (0,19).
+    \end{exampleblock}
+\end{frame}
+
+
+% =====================================================================
+\section{Résultats}
+% =====================================================================
+
+% 5:30
+\begin{frame}{Q2 : en gardant 80 \% de recouvrement}
+    \begin{columns}[T]
+        \begin{column}{0.56\textwidth}
+            \scriptsize
+            Mermaid perd \textbf{29 \%} de ses photos (voisines recouvertes à 0,87), le second jeu \textbf{2 \%} (voisines à 0,74).
+
+            \smallskip
+            \setlength{\tabcolsep}{3pt}
+            \begin{tabular}{@{}lrr@{}}
+                \toprule
+                & COLMAP & Notre \\
+                Mermaid & seul & commande \\
+                \midrule
+                Photos appariées & 1 244 & 1 244 \\
+                Photos reconstruites & 1 244 & 882 \\
+                Écart des caméras & 2,0 cm & \textbf{2,1 cm} \\
+                Reconstruction & 619 s & 347 s \\
+                De bout en bout & 23,5 min & 27 min \\
+                \bottomrule
+            \end{tabular}
+
+            \smallskip
+            \begin{itemize}
+                \item Les 362 retirées se placent toutes ensuite (2,2 cm) : rien n'est perdu de vue.
+                \item +4 min, une fois : choisir demande d'apparier toutes les photos. Tout traitement suivant repart des 882.
+            \end{itemize}
+        \end{column}
+        \begin{column}{0.4\textwidth}
+            \centering
+            \includegraphics[width=\linewidth]{img/mermaid_map.png}\\
+            {\tiny Mermaid : les gardées en couleur, les retirées en gris.}
+        \end{column}
+    \end{columns}
+
+    \begin{exampleblock}{À retenir}
+        \scriptsize Oui pour la position des caméras : 29 \% de photos en moins, même précision. Le taux suit le relevé. La surface dense n'est pas mesurée.
+    \end{exampleblock}
+\end{frame}
+
+% 6:45
+\begin{frame}{Q3 : combien de photos au minimum ?}
+    \scriptsize
+    On garde une photo sur $k$, de moins en moins, jusqu'à ce que la reconstruction casse.
+
+    \medskip
+    \centering
+    \begin{tikzpicture}[x=0.75cm,y=1cm]
+        % Bandes rouges : entre le dernier essai qui tient et le premier qui casse.
+        \fill[red!12] (7.5,0.82) rectangle (8.33,1.38);
+        \fill[red!12] (5.0,-0.28) rectangle (6.65,0.28);
+        \draw[gray!50] (0,1.1) -- (10,1.1);
+        \draw[gray!50] (0,0) -- (10,0);
+        \node[font=\scriptsize, anchor=east] at (-0.15,1.1) {Mermaid};
+        \node[font=\scriptsize, anchor=east] at (-0.15,0) {Second jeu};
+        % Mermaid : 1 244 photos
+        \node[font=\normalsize, blue!70!black] at (2.91,1.1) {$\star$};
+        \node[font=\tiny, blue!70!black, above] at (2.91,1.2) {0,80};
+        \foreach \x/\k in {5.0/2, 6.66/3, 7.5/4} {
+            \node[circle, fill=green!50!black, inner sep=1.6pt] at (\x,1.1) {};
+            \node[font=\tiny, above] at (\x,1.18) {1/\k};
+        }
+        \node[font=\small, red!80!black] at (8.33,1.1) {$\boldsymbol{\times}$};
+        \node[font=\tiny, above] at (8.33,1.18) {1/6};
+        \node[font=\small, red!80!black] at (8.75,1.1) {$\boldsymbol{\times}$};
+        \node[font=\tiny, below] at (8.75,1.0) {1/8};
+        % Second jeu : 328 photos
+        \node[font=\normalsize, blue!70!black] at (0.18,0) {$\star$};
+        \node[font=\tiny, blue!70!black, above] at (0.18,0.1) {0,80};
+        \node[circle, fill=green!50!black, inner sep=1.6pt] at (5.0,0) {};
+        \node[font=\tiny, above] at (5.0,0.08) {1/2};
+        \foreach \x/\k in {6.65/3, 7.5/4} {
+            \node[font=\small, red!80!black] at (\x,0) {$\boldsymbol{\times}$};
+            \node[font=\tiny, above] at (\x,0.08) {1/\k};
+        }
+        \node[font=\small, red!80!black] at (8.0,0) {$\boldsymbol{\times}$};
+        \node[font=\tiny, below] at (8.0,-0.1) {1/5};
+        % Axe : de toutes les photos à aucune.
+        \draw[gray, -{Stealth}] (0,-0.5) -- (10.2,-0.5);
+        \foreach \p in {100,75,50,25,0} {
+            \pgfmathsetmacro\x{(100-\p)/10}
+            \draw[gray] (\x,-0.55) -- (\x,-0.45);
+            \node[font=\tiny, gray, below] at (\x,-0.55) {\p\,\%};
+        }
+        \node[font=\tiny, gray, anchor=north east] at (10.2,-0.82) {photos gardées};
+        % Légende
+        \node[circle, fill=green!50!black, inner sep=1.4pt] at (0.1,-1.3) {};
+        \node[font=\tiny, anchor=west] at (0.25,-1.3) {tient};
+        \node[font=\scriptsize, red!80!black] at (1.5,-1.3) {$\boldsymbol{\times}$};
+        \node[font=\tiny, anchor=west] at (1.65,-1.3) {casse};
+        \node[font=\small, blue!70!black] at (3.0,-1.3) {$\star$};
+        \node[font=\tiny, anchor=west] at (3.15,-1.3) {notre sélection à 0,80};
+        \fill[red!12] (6.7,-1.4) rectangle (7.0,-1.2);
+        \node[font=\tiny, anchor=west] at (7.05,-1.3) {le minimum est ici};
+    \end{tikzpicture}
+
+    \raggedright
+    \begin{itemize}
+        \item \textbf{Le minimum dépend du relevé} : $\approx$ un quart de Mermaid, $\approx$ la moitié du second jeu. Une sur quatre tient sur l'un et casse l'autre.
+        \item Placer les caméras demande bien moins que 80 \% : quelques dizaines de points communs suffisent ; les 80 \% visent la surface dense.
+        \item \textbf{La casse est brutale et silencieuse} : de 2 cm à plusieurs mètres d'un palier au suivant, presque toutes les photos \og placées\fg{}.
+        \item À nombre égal, notre sélecteur ne fait pas mieux qu'une photo sur $k$.
+    \end{itemize}
+    \src{Critère fixé avant les essais, sur l'écart médian : une caméra aberrante isolée n'est pas comptée.}
+\end{frame}
+
+% 7:45
+\begin{frame}{Réponses et apports}
+    \scriptsize
+    \begin{tabular}{@{}L{2.3cm}L{7.9cm}@{}}
+        \toprule
+        Q1 Mesurer & \textbf{Oui, entre voisines} : 2,5 points d'écart à la vérité ; le relief fausse la mesure sous 40 \%. \\
+        \addlinespace
+        Q2 Choisir & \textbf{Oui pour les caméras} à 80 \% : 29 \% de photos en moins, 2,1 cm contre 2,0 ; la surface dense n'est pas mesurée. \\
+        \addlinespace
+        Q3 Le minimum & \textbf{Il dépend du relevé} : 1/4 sur Mermaid, 1/2 sur le second jeu, et la casse ne prévient pas. Notre sélection reste du côté sûr sur les deux. \\
+        \bottomrule
+    \end{tabular}
+
+    \smallskip
+    \begin{columns}[T]
+        \begin{column}{0.53\textwidth}
+            \begin{exampleblock}{Ce qu'on apporte}
+                \begin{itemize}\setlength{\itemsep}{0pt}
+                    \item Un outil libre : les photos seules, un portable.
+                    \item Le recouvrement mesuré, validé sur vérité terrain.
+                    \item 29 \% de photos en moins, caméras aussi précises.
+                    \item Les revisites : le second jeu ne se replie plus (1,71 $\to$ 0,19).
+                    \item Mesuré : le minimum casse sans prévenir.
+                \end{itemize}
+            \end{exampleblock}
+        \end{column}
+        \begin{column}{0.45\textwidth}
+            \begin{block}{Essayé, mesuré, écarté}
+                Carte 2D par nos homographies (2,7 m) ; préférer les photos nettes ; choisir par l'angle entre caméras.
+            \end{block}
+            \begin{block}{Limites et suite}
+                Deux relevés. Surface dense et son gain de temps non mesurés (pas de GPU) : les mesurer d'abord, puis viser le minimum.
+            \end{block}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+
+% =====================================================================
+\section{Produit}
+% =====================================================================
+
+% 8:45
+\begin{frame}{Le produit : deux commandes}
+    \begin{columns}[T]
+        \begin{column}{0.46\textwidth}
+            \scriptsize
+            \begin{block}{\texttt{select} : sans COLMAP}
+                Notre chaîne seule : 3 min pour 328 photos, 13 min pour 1 244 ; un autre seuil, 1 s.
+            \end{block}
+            \begin{block}{\texttt{colmap}}
+                COLMAP apparie et reconstruit ; revisites, recouvrement, sélection et cartes sont à nous. Seules les photos gardées sont reconstruites.
+            \end{block}
+            \begin{block}{Sorties}
+                \texttt{kept\_images.txt} pour n'importe quel logiciel (COLMAP, Metashape) ; un rapport : frise de la plongée, qualité des photos, courbe, carte. Rien n'est jamais supprimé.
+            \end{block}
+            {\tiny \textcolor{green!50!black}{$\blacksquare$} notre code \quad \textcolor{orange!90!black}{$\blacksquare$} COLMAP}
+
+            \medskip
+            \footnotesize\textbf{$\rightarrow$ Démo}
+        \end{column}
+        \begin{column}{0.5\textwidth}
+            \centering
+            \includegraphics[width=\linewidth,height=0.78\textheight,keepaspectratio]{img/commandes.png}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+% 9:30 -- démo (docs/demo.md)
+\begin{frame}
+    \centering
+    \Large Merci\\[6pt]
+    \normalsize Questions ?
+\end{frame}
+
+% Réserve, pour les questions sur le code.
+\begin{frame}{Architecture du code}
+    \begin{columns}[T]
+        \begin{column}{0.62\textwidth}
+            \centering
+            \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{img/architecture_packages.png}
+        \end{column}
+        \begin{column}{0.36\textwidth}
+            \scriptsize
+            \begin{itemize}
+                \item Python : NumPy, OpenCV, Matplotlib, Shapely ; COLMAP est un programme externe.
+                \item Chaque couche n'importe que celles du dessous ; \texttt{survey}, le c\oe ur, ne lit ni n'écrit aucun fichier.
+                \item Les mesures sont gardées en SQLite : un autre seuil ne refait pas l'appariement.
+                \item \texttt{research} : les évaluations sur lesquelles reposent les choix, hors du produit.
+                \item 328 tests ; ruff, pyright et pytest à chaque PR.
+            \end{itemize}
+        \end{column}
+    \end{columns}
+\end{frame}
+
+
+\end{document}
