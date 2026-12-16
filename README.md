@@ -65,6 +65,14 @@ The first two commands match images and are the long ones; the others read their
 `outputs/shared.sqlite`. Nothing is ever deleted: a selection is a list of images to keep.
 Each script documents its options and outputs at the top of its file.
 
+Mires (numbered plates laid on the seafloor): find them in each image and read their numbers,
+optionally compared with the hand-made list ([`docs/targets.md`](docs/targets.md)).
+
+```sh
+uv run python scripts/targets/find_mires.py <folder> --site cap-de-nice \
+    --spreadsheet "Underwater Dataset_Mires.xlsx" --sheet NI202409_CAP-EC_D04
+```
+
 ## Example data
 
 To try it on a public survey: Mermaid (SEANOE, 1,244 images, licence CC BY-NC-ND, never
@@ -99,6 +107,7 @@ python/dataset_automation/
   features/        SIFT and Harris, matching, VLAD image vectors, features on disk
   camera/          camera model (Metashape convention), undistortion
   storage/         SQLite schema, run traceability, image registration
+  targets/         mires: finding the plates, reading their numbers, the hand-made list
   research/        what the decisions rest on: loop closures, alignment on a reference, and
                    reference/ (Mermaid poses, footprints, the judge of a selection)
 tests/<package>/   tests, mirroring the package layout

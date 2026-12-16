@@ -25,6 +25,14 @@ scripts/demo/open_report.sh outputs/survey/mermaid_images_colmap   # check them 
 scripts/demo/open_report.sh outputs/survey/data_set_003_colmap
 ```
 
+The mires of the second dataset, also in advance (about 3 min 40 s; not during another run):
+
+```sh
+caffeinate -i uv run python scripts/targets/find_mires.py data_test_roman/data/set_003 --site cap-de-nice \
+    --spreadsheet "Underwater Dataset_Mires.xlsx" --sheet NI202409_CAP-EC_D04
+scripts/demo/open_report.sh outputs/targets/set_003   # check it once
+```
+
 Rehearse the live part below once, timed, and open every report once.
 
 ## At the start of the talk
@@ -76,6 +84,17 @@ Mermaid is shown from its outputs only: its `select` takes about 13 min 30 s wit
 
    ```sh
    scripts/demo/open_report.sh outputs/survey/data_set_003_colmap
+   ```
+
+6. The mires, from their outputs (one minute). Numbered plates laid on the seafloor, printed
+   as a 3 × 3 grid, not ArUco markers. Found and read with no hand labelling; the team's
+   spreadsheet of the mires seen in each image is only used to measure: plates found in 102
+   of the 166 images listing mires, 3 false alarms in 162, 94 % of the numbers read are listed
+   for their image (49 % by chance). Missed: the far, edge-on plates (M1, M2). Their corners
+   are what will put the reconstruction at real scale (docs/targets.md).
+
+   ```sh
+   scripts/demo/open_report.sh outputs/targets/set_003
    ```
 
 ## If something fails
