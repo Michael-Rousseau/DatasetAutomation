@@ -1,0 +1,34 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Démo – résultats enregistrés</title>
+<style>body{font-family:-apple-system,Helvetica,Arial,sans-serif;max-width:1000px;margin:2em auto;padding:0 1.5em;line-height:1.5;font-size:19px;color:#222}
+pre{background:#111;color:#e8e8e8;padding:1em 1.2em;border-radius:6px;overflow:auto;font-size:15px}
+.cmd{color:#8fd18f}a{color:#1a5fb4;font-weight:600}h2{margin-top:1.6em;border-bottom:1px solid #ddd}.note{color:#666;font-size:16px}</style></head><body>
+<h1>Démo – second jeu (328 photos), résultats enregistrés</h1>
+<p class="note">Calculés à l'avance le 16/12/2026 avec les commandes de docs/demo.md ; chaque page s'ouvre seule, figures comprises, sans rien lancer.</p>
+
+<h2>1. Le résumé affiché par la commande</h2>
+<pre><span class="cmd">$ uv run dataset-automation select data_test_roman/data/set_003 --timeline --quality --output $LIVE</span>
+matching 328 images, 5 neighbours each
+100 images read
+200 images read
+300 images read
+200 images measured
+328 images compared in 354 s; at an overlap of 0.80, 324 kept and 4 removed (1.2%)
+images to keep: outputs/demo/roman_080/kept_images.txt
+report: outputs/demo/roman_080/report.md</pre>
+
+<h2>2. Son rapport, à 0,80</h2>
+<p><a href="2_selection_0.80.html">Ouvrir le rapport à 0,80</a> : la plongée en une figure, la qualité des photos, la courbe photos retirées / recouvrement.</p>
+
+<h2>3. Un autre recouvrement, 0,60 (mesures réutilisées)</h2>
+<pre><span class="cmd">$ uv run dataset-automation select data_test_roman/data/set_003 --overlap 0.60 --timeline --quality --output $LIVE</span>
+328 images compared in 0 s (measurements reused); at an overlap of 0.60, 239 kept and 89 removed (27.1%)
+images to keep: outputs/demo/roman_060/kept_images.txt
+report: outputs/demo/roman_060/report.md</pre>
+<p><a href="3_selection_0.60.html">Ouvrir le rapport à 0,60</a></p>
+
+<h2>4 et 5. Mermaid et les cartes COLMAP</h2>
+<p class="note">Pas ici : Mermaid (3,7 Go) et COLMAP ne sont que sur le portable de Michael ; ses rapports s'ouvrent comme dans docs/demo.md.</p>
+
+<h2>6. Les mires</h2>
+<p><a href="6_mires.html">Ouvrir le rapport des mires</a> : le bilan, la comparaison au tableur, toutes les plaques trouvées.</p>
+</body></html>
