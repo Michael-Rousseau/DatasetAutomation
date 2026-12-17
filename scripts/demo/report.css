@@ -1,0 +1,223 @@
+/* The look of a report shown by open_report.sh, laid over pandoc's default page. */
+
+:root {
+  color-scheme: light;
+  --page: #f3f5f7;
+  --paper: #ffffff;
+  --ink: #1d2733;
+  --muted: #5b6876;
+  --line: #e1e6eb;
+  --stripe: #f8fafb;
+  --accent: #0e7490;
+  --accent-soft: #e3f2f6;
+  --code: #eef2f5;
+  --toc-width: 220px;
+  --gap: 48px;
+}
+
+html {
+  background: var(--page);
+}
+
+body {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 40px 32px 80px calc(var(--toc-width) + var(--gap) + 32px);
+  background: transparent;
+  color: var(--ink);
+  font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial,
+    sans-serif;
+  hyphens: none;
+}
+
+header#title-block-header {
+  margin: 0 0 32px;
+  padding: 24px 28px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-left: 6px solid var(--accent);
+  border-radius: 12px;
+}
+
+header#title-block-header h1.title {
+  margin: 0;
+  padding: 0;
+  border: none;
+  font-size: 28px;
+  line-height: 1.25;
+}
+
+header#title-block-header .subtitle {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+/* Fixed with no left offset, the contents stay where the page puts them: in the left margin,
+   moved there by their negative margin, while the report scrolls. */
+nav#TOC {
+  position: fixed;
+  top: 40px;
+  width: var(--toc-width);
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
+  margin-left: calc(-1 * (var(--toc-width) + var(--gap)));
+  font-size: 14px;
+}
+
+nav#TOC::before {
+  content: "Contents";
+  display: block;
+  margin: 0 0 8px 12px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+nav#TOC ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+nav#TOC a {
+  display: block;
+  padding: 5px 12px;
+  border-left: 2px solid var(--line);
+  color: var(--muted);
+  text-decoration: none;
+}
+
+nav#TOC a:hover {
+  border-left-color: var(--accent);
+  color: var(--accent);
+}
+
+h1 {
+  margin: 56px 0 16px;
+  padding-bottom: 8px;
+  border-bottom: 2px solid var(--line);
+  font-size: 22px;
+  line-height: 1.3;
+  scroll-margin-top: 24px;
+}
+
+p,
+ul,
+ol {
+  max-width: 80ch;
+}
+
+li + li {
+  margin-top: 2px;
+}
+
+a {
+  color: var(--accent);
+}
+
+code {
+  padding: 1px 5px;
+  background: var(--code);
+  border-radius: 4px;
+  font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  overflow-wrap: anywhere;
+}
+
+table {
+  display: table;
+  width: 100%;
+  max-width: 880px;
+  margin: 16px 0 24px;
+  border: 1px solid var(--line);
+  border-collapse: separate;
+  border-spacing: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--paper);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Pandoc sizes the columns from the Markdown source; the content sizes them better. */
+col {
+  width: auto !important;
+}
+
+th,
+td {
+  padding: 8px 16px;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+thead th {
+  border-top: none;
+  background: var(--stripe);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+tbody tr:first-child td {
+  border-top: none;
+}
+
+tbody tr:nth-child(even) {
+  background: var(--stripe);
+}
+
+td:first-child {
+  color: var(--muted);
+}
+
+figure,
+.clickable-map {
+  margin: 24px 0 8px;
+  padding: 12px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+figure img,
+.clickable-map img {
+  display: block;
+  width: 100%;
+  border-radius: 6px;
+}
+
+/* The wide strips (the dive, the image quality) keep the whole width; a chart about as high
+   as wide would fill the screen at that width. The maps are not capped: their links scale
+   with them, and the larger the easier to hit. */
+figure img {
+  width: auto;
+  max-width: 100%;
+  max-height: 560px;
+  margin: 0 auto;
+}
+
+figcaption {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+}
+
+@media (max-width: 1000px) {
+  body {
+    padding: 24px 16px 64px;
+  }
+
+  nav#TOC {
+    position: static;
+    width: auto;
+    max-height: none;
+    margin: 0 0 24px;
+  }
+}

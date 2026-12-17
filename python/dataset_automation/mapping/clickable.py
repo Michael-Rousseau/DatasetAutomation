@@ -128,7 +128,7 @@ def clickable_image(
         # Pandoc wraps the image and the layer in a paragraph: its margin would shift the image
         # under the layer, which is placed from the paragraph once the paragraph is positioned.
         (
-            "<style>.clickable-map p { position: relative; margin: 0 } "
+            "<style>.clickable-map p { position: relative; max-width: none; margin: 0 } "
             ".clickable-map text { display: none; font-family: sans-serif; "
             "font-weight: bold; fill: white; stroke: black; paint-order: stroke } "
             ".clickable-map a:hover text { display: inline } "
