@@ -46,6 +46,11 @@ from dataset_automation.colmap.runner import (
     match_neighbours,
     register_images,
 )
+from dataset_automation.mapping.clickable import (
+    clickable_image,
+    saved_size_px,
+    trajectory_links,
+)
 from dataset_automation.mapping.figures import (
     height_figure,
     slices_figure,
@@ -156,7 +161,7 @@ def run_colmap(arguments: argparse.Namespace) -> None:
     except ColmapError as error:
         raise SystemExit(str(error)) from error
     with times.step("maps"):
-        draw_maps(
+        clickable_map = draw_maps(
             output,
             arguments.image_root,
             overlaps.names,
@@ -189,7 +194,7 @@ def run_colmap(arguments: argparse.Namespace) -> None:
         extra_sections=[
             *optional_sections(arguments, output, paths, diagnosis),
             reconstruction_section(diagnosis, reconstruction, kept_names, matching),
-            map_section(),
+            map_section(clickable_map),
             time_section(times.seconds, matching.reused),
         ],
         extra_files=[
@@ -320,8 +325,9 @@ def draw_maps(
     kept_names: Sequence[str],
     diagnosis: Diagnosis,
     reconstruction: Reconstruction,
-) -> None:
-    """Mosaic of the kept images on the seafloor, with every placed image on it."""
+) -> list[str]:
+    """Mosaic of the kept images on the seafloor, with every placed image on it. Returns
+    the trajectory map for the report, each camera a link to its image."""
     model = reconstruction.all_images or reconstruction.kept_model
     poses = read_poses(model / "images.txt")
     points, _ = read_points(model / "points3D.txt")
@@ -337,13 +343,20 @@ def draw_maps(
     flagged = {
         image for first, last in diagnosis.breaks for image in range(first, last + 2)
     }
+    trajectory_map = trajectory_figure(mosaic, trajectory, diagnosis.kept, flagged)
     figures = {
-        MAP: trajectory_figure(mosaic, trajectory, diagnosis.kept, flagged),
+        MAP: trajectory_map,
         MAP_SLICES: slices_figure(mosaic, trajectory, diagnosis.kept),
         MAP_HEIGHT: height_figure(mosaic, trajectory),
     }
     for name, figure in figures.items():
         figure.savefig(output / name, dpi=MAP_DPI)
+    links = trajectory_links(
+        trajectory_map, trajectory, names, image_root, diagnosis.kept, MAP_DPI
+    )
+    return clickable_image(
+        MAP, saved_size_px(trajectory_map, MAP_DPI), links, "Map of the survey"
+    )
 
 
 def not_in(image_root: Path, names: Sequence[str]) -> list[Path]:
@@ -404,17 +417,18 @@ def reconstruction_section(
     ]
 
 
-def map_section() -> list[str]:
+def map_section(clickable_map: list[str]) -> list[str]:
     return [
         "## Map of the survey",
         "",
-        f"![Map of the survey]({MAP})",
+        *clickable_map,
         "",
         (
             "Kept images coloured by sixth of the dive, removed ones in grey; circled in red, "
             "neighbours that could not be related. The seafloor is drawn as a plane fitted to "
             "the 3D points: images do not join well near relief. No scale: the units are the "
-            "reconstruction's."
+            "reconstruction's. In the HTML report, hovering a camera names its image and "
+            "clicking it opens the image."
         ),
         "",
         f"![The dive in six slices]({MAP_SLICES})",

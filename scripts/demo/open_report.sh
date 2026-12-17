@@ -11,5 +11,7 @@ if [ ! -f "$folder/report.md" ]; then
 fi
 title=$(head -n 1 "$folder/report.md" | sed 's/^# //')
 cd "$folder"
-pandoc report.md --standalone --embed-resources --metadata pagetitle="$title" -o report.html
+# The clickable map is an HTML block to keep as it is, its link titles on one line each.
+pandoc report.md --from markdown-markdown_in_html_blocks --wrap=preserve --standalone \
+    --embed-resources --metadata pagetitle="$title" -o report.html
 open report.html
