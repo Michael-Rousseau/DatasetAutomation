@@ -48,8 +48,10 @@ from its database, only the kept images are reconstructed, then the removed ones
 into that reconstruction for the map. It writes the same files as `select` into
 `outputs/survey/<parent>_<folder>_colmap/`, plus `model_kept/` (the reconstruction, with
 `points.ply`), `model_all/`, and three maps: the trajectory over a mosaic of the seafloor with
-kept and removed images, the dive in six slices, and the camera height. Sparse
-reconstruction only: the dense surface needs CUDA.
+kept and removed images, the dive in six slices, and the camera height. In the report as
+`scripts/demo/open_report.sh <output>` shows it, every camera of the trajectory map is a
+link: hovering names its image, clicking opens it. Sparse reconstruction only: the dense
+surface needs CUDA.
 
 The scripts below are the steps the commands are built from, and the research around them:
 
