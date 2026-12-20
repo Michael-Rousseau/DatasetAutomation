@@ -81,6 +81,15 @@ def slices_figure(
     return figure
 
 
+def slice_panels(
+    figure: Figure, trajectory: Trajectory
+) -> list[tuple[Axes, np.ndarray]]:
+    """The panels of a `slices_figure`, in order, each with the mask over the trajectory of
+    the cameras it shows."""
+    slice_of = trajectory.slices()
+    return [(axis, slice_of == index) for index, axis in enumerate(figure.axes)]
+
+
 def height_figure(mosaic: Mosaic, trajectory: Trajectory) -> Figure:
     """Where the camera flew high: few matches, hazy images, a fragile reconstruction."""
     figure = Figure(figsize=_size(mosaic))
