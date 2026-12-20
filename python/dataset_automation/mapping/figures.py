@@ -8,6 +8,7 @@ import numpy as np
 from matplotlib import colormaps
 from matplotlib.axes import Axes
 from matplotlib.figure import Figure
+from mpl_toolkits.axes_grid1 import make_axes_locatable
 
 from dataset_automation.colmap.files import Pose
 from dataset_automation.mapping.mosaic import Mosaic
@@ -17,6 +18,13 @@ SLICES = 6
 FIGURE_WIDTH = 12.0
 REMOVED_GREY = "#9a9a9a"
 FLAGGED_RED = "#d62728"
+# Dark to bright: the highest cameras, where the reconstruction holds worst, stand out.
+HEIGHT_COLOURS = "plasma"
+# A few cameras far higher or lower than the others would squeeze the scale of the rest;
+# beyond these percentiles the colour saturates, and the colour bar shows it.
+HEIGHT_RANGE_PERCENTILES = (2, 98)
+# Grey and darkened, the seafloor stays readable under the coloured cameras.
+SEAFLOOR_SHADE = 0.55
 
 
 @dataclass(frozen=True, eq=False)
@@ -94,20 +102,37 @@ def height_figure(mosaic: Mosaic, trajectory: Trajectory) -> Figure:
     """Where the camera flew high: few matches, hazy images, a fragile reconstruction."""
     figure = Figure(figsize=_size(mosaic))
     axis = figure.add_subplot()
-    axis.imshow(_rgb(mosaic), extent=mosaic.extent, origin="lower", alpha=0.6)
+    grey = cv2.cvtColor(mosaic.pixels, cv2.COLOR_BGR2GRAY) * SEAFLOOR_SHADE
+    axis.imshow(
+        grey, cmap="gray", vmin=0, vmax=255, extent=mosaic.extent, origin="lower"
+    )
+    low, high = (
+        np.percentile(trajectory.heights, HEIGHT_RANGE_PERCENTILES)
+        if len(trajectory.heights)
+        else (None, None)
+    )
     dots = axis.scatter(
         trajectory.on_map[:, 0],
         trajectory.on_map[:, 1],
         c=trajectory.heights,
-        s=8,
-        cmap="magma_r",
+        s=12,
+        cmap=HEIGHT_COLOURS,
+        vmin=low,
+        vmax=high,
+        edgecolors="white",
+        linewidths=0.3,
         zorder=3,
     )
+    # A colour bar as high as the map, beside it.
+    bar_axis = make_axes_locatable(axis).append_axes("right", size="2.5%", pad=0.15)
     figure.colorbar(
-        dots, ax=axis, label="camera height above the seafloor (reconstruction units)"
+        dots,
+        cax=bar_axis,
+        extend="both",
+        label="camera height above the seafloor (reconstruction units)",
     )
     _frame(axis, mosaic)
-    axis.set_title("Camera height")
+    axis.set_title("Camera height: the higher, the fewer matches between neighbours")
     figure.tight_layout()
     return figure
 
